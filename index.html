@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A1F44">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>NEXBAKE — Bakery Management System | NEXARCH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+<style>
+:root{
+  --navy:#0A1F44; --navy2:#0E2A5C; --panel:#102B57; --panel2:#0C2450;
+  --line:#1C3A6E; --line2:#254A85;
+  --cyan:#00B8D9; --cyan2:#00C2D1; --yellow:#FFD60A; --amber:#E8A13D;
+  --ink:#E6EEF8; --dim:#8FA6C8; --faint:#5A729B;
+  --ok:#2ED573; --warn:#FFB020; --bad:#FF5C5C;
+  --radius:12px; --tap:46px;
+  font-size:15px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:'Inter',system-ui,sans-serif;color:var(--ink);
+  background:
+    radial-gradient(1100px 500px at 85% -10%, rgba(0,184,217,.10), transparent 60%),
+    radial-gradient(900px 420px at -10% 110%, rgba(232,161,61,.07), transparent 55%),
+    var(--navy);
+  min-height:100vh;overscroll-behavior:none;
+}
+h1,h2,h3,.brandfont{font-family:'Chakra Petch',sans-serif;letter-spacing:.02em}
+.mono{font-family:'JetBrains Mono',monospace}
+button{font-family:inherit;cursor:pointer;border:none}
+input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink);background:var(--navy2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;outline:none;min-height:var(--tap)}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(0,184,217,.18)}
+label{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+::placeholder{color:var(--faint)}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- App shell ---------- */
+#app{display:flex;min-height:100vh}
+#sidebar{
+  width:224px;flex-shrink:0;background:linear-gradient(180deg,#0B2148,#081A3A);
+  border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow-y:auto;
+  display:flex;flex-direction:column;padding:14px 10px calc(14px + env(safe-area-inset-bottom));
+}
+#main{flex:1;min-width:0;display:flex;flex-direction:column}
+#topbar{
+  position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;
+  padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));
+  background:rgba(10,31,68,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+}
+#viewhost{flex:1;padding:16px 14px 90px;max-width:1280px;width:100%;margin:0 auto}
+@media(min-width:900px){#viewhost{padding:22px 26px 40px}}
+
+/* Brand */
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 16px}
+.hex{width:34px;height:34px;flex-shrink:0}
+.brand .t1{font-family:'Chakra Petch';font-weight:700;font-size:17px;line-height:1}
+.brand .t1 b{color:var(--cyan)}
+.brand .t2{font-size:9.5px;color:var(--dim);letter-spacing:.14em;text-transform:uppercase;margin-top:3px}
+
+/* Nav */
+.navsec{font-size:10px;color:var(--faint);letter-spacing:.12em;text-transform:uppercase;padding:12px 10px 4px;font-weight:700}
+.navbtn{
+  display:flex;align-items:center;gap:10px;width:100%;background:none;color:var(--dim);
+  padding:10px 10px;border-radius:9px;font-size:13.5px;font-weight:500;text-align:left;min-height:40px;
+}
+.navbtn svg{width:17px;height:17px;flex-shrink:0}
+.navbtn:hover{background:rgba(0,184,217,.08);color:var(--ink)}
+.navbtn.active{background:linear-gradient(90deg,rgba(0,184,217,.18),rgba(0,184,217,.04));color:#fff;box-shadow:inset 2px 0 0 var(--cyan)}
+#tabbar{display:none}
+@media(max-width:899px){
+  #sidebar{display:none}
+  #tabbar{
+    display:flex;position:fixed;bottom:0;left:0;right:0;z-index:50;
+    background:rgba(8,24,52,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;
+  }
+  .tabbtn{background:none;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;font-weight:600;padding:4px 8px;border-radius:8px;min-width:52px}
+  .tabbtn svg{width:20px;height:20px}
+  .tabbtn.active{color:var(--yellow)}
+}
+
+/* Cards / layout atoms */
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.viewtitle{font-size:21px;font-weight:700;margin-bottom:2px}
+.viewsub{font-size:12.5px;color:var(--dim);margin-bottom:16px}
+.kpi .v{font-family:'Chakra Petch';font-size:25px;font-weight:700;line-height:1.1}
+.kpi .l{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:6px}
+.kpi .d{font-size:11.5px;margin-top:5px;color:var(--dim)}
+.up{color:var(--ok)} .down{color:var(--bad)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--dim)}
+.badge.ok{color:var(--ok);border-color:rgba(46,213,115,.4);background:rgba(46,213,115,.08)}
+.badge.warn{color:var(--warn);border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.08)}
+.badge.bad{color:var(--bad);border-color:rgba(255,92,92,.4);background:rgba(255,92,92,.08)}
+.badge.cyan{color:var(--cyan);border-color:rgba(0,184,217,.4);background:rgba(0,184,217,.08)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:var(--tap);padding:0 16px;border-radius:10px;font-size:14px;font-weight:600;background:var(--navy2);color:var(--ink);border:1px solid var(--line2)}
+.btn:hover{border-color:var(--cyan)}
+.btn.primary{background:linear-gradient(135deg,var(--cyan),#0093AE);color:#04121F;border:none}
+.btn.yellow{background:var(--yellow);color:#241C00;border:none}
+.btn.danger{background:rgba(255,92,92,.12);color:var(--bad);border-color:rgba(255,92,92,.4)}
+.btn.sm{min-height:34px;padding:0 11px;font-size:12.5px;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* Tables */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel2)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+th{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:rgba(8,24,52,.5)}
+td{padding:10px 12px;border-bottom:1px solid rgba(28,58,110,.5);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:rgba(0,184,217,.05)}
+
+/* POS */
+.posgrid{display:grid;grid-template-columns:1fr 360px;gap:14px}
+@media(max-width:899px){.posgrid{grid-template-columns:1fr}}
+.prodgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:9px}
+.prodcard{background:var(--navy2);border:1px solid var(--line);border-radius:11px;padding:10px 9px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:5px;min-height:96px}
+.prodcard:active{transform:scale(.97)}
+.prodcard .emoji{font-size:24px}
+.prodcard .nm{font-size:12px;font-weight:600;line-height:1.25}
+.prodcard .pr{font-family:'JetBrains Mono';font-size:12.5px;color:var(--yellow);margin-top:auto}
+.prodcard.out{opacity:.4}
+.cartline{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.qtybtn{width:30px;height:30px;border-radius:8px;background:var(--navy2);color:var(--ink);border:1px solid var(--line2);font-size:16px;font-weight:700;flex-shrink:0}
+.catchip{border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600;background:var(--navy2);color:var(--dim);border:1px solid var(--line);white-space:nowrap}
+.catchip.active{background:rgba(255,214,10,.14);color:var(--yellow);border-color:rgba(255,214,10,.5)}
+.chiprow{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.chiprow::-webkit-scrollbar{display:none}
+
+/* Oven Deck — signature status strip */
+.ovendeck{display:flex;gap:10px;overflow-x:auto;padding:2px;scrollbar-width:none}
+.ovendeck::-webkit-scrollbar{display:none}
+.oven{min-width:150px;background:linear-gradient(180deg,#12305F,#0B234B);border:1px solid var(--line2);border-radius:11px;padding:11px 12px;position:relative;overflow:hidden}
+.oven::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--amber),var(--yellow));opacity:.85}
+.oven .ol{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+.oven .ov{font-family:'JetBrains Mono';font-size:16px;font-weight:600;margin-top:4px}
+.oven .os{font-size:11px;color:var(--dim);margin-top:2px}
+.glow{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.glow.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+.glow.bad{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+
+/* Modal / toast / misc */
+.modalback{position:fixed;inset:0;background:rgba(4,10,24,.72);backdrop-filter:blur(4px);z-index:90;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.modalback{align-items:center}}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:16px 16px 0 0;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.modal{border-radius:16px}}
+#toasthost{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;width:min(94vw,420px)}
+.toast{background:#0E2A5C;border:1px solid var(--line2);border-left:3px solid var(--cyan);border-radius:10px;padding:11px 14px;font-size:13.5px;box-shadow:0 8px 30px rgba(0,0,0,.4);animation:tin .25s ease}
+.toast.ok{border-left-color:var(--ok)} .toast.bad{border-left-color:var(--bad)} .toast.warn{border-left-color:var(--warn)}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.searchbox{position:relative;flex:1;min-width:150px}
+.searchbox svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--faint)}
+.searchbox input{padding-left:34px}
+.receipt{font-family:'JetBrains Mono';font-size:12px;background:#F5F1E6;color:#1A1A1A;border-radius:8px;padding:16px;white-space:pre-wrap;line-height:1.5}
+.hr{border:none;border-top:1px solid var(--line);margin:14px 0}
+.muted{color:var(--dim);font-size:12.5px}
+.linkish{color:var(--cyan);background:none;font-size:13px;font-weight:600;padding:4px}
+canvas.chart{width:100%;height:190px;display:block}
+.statuschip{width:9px;height:9px;border-radius:50%;display:inline-block}
+#scanvideo{width:100%;border-radius:12px;background:#000;max-height:46vh;object-fit:cover}
+.loginwrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.progress{height:6px;border-radius:99px;background:var(--navy2);overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--yellow))}
+details.acc{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--panel2)}
+details.acc summary{padding:12px 14px;font-weight:600;font-size:13.5px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.acc[open] summary{border-bottom:1px solid var(--line)}
+details.acc .accbody{padding:12px 14px}
+.pill-input{display:flex;gap:8px}
+.pill-input input{flex:1}
+.menugrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.menucell{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:600 11.5px Inter,sans-serif;cursor:pointer}
+.menucell svg{width:20px;height:20px;stroke:var(--cyan)}
+.menucell.active{border-color:var(--cyan);background:rgba(0,184,217,.10)}
+.menucell:active{transform:scale(.96)}
+</style>
+</head>
+<body>
+<div id="toasthost"></div>
+<div id="root"></div>
+<script>
+/* ============================================================
+   NEXBAKE v1.0 — Bakery Management System
+   NEXARCH Systems Engineering · CYRABELL Platform
+   Single-file PWA · Offline-first · Google Sheets cloud tier
+   ============================================================ */
+"use strict";
+const APP={name:"NEXBAKE",ver:"1.0.0",key:"nexbake_v1"};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const peso=n=>"₱"+(+n||0).toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2});
+const uid=p=>(p||"ID")+"-"+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,6).toUpperCase();
+const todayStr=()=>new Date().toISOString().slice(0,10);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDT=iso=>new Date(iso).toLocaleString("en-PH",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+
+/* ---------------- Data layer (offline-first) ---------------- */
+const DB={
+  cache:null,
+  blank(){return{
+    settings:{shopName:"Sunrise Bakery",branch:"Main — Buru-un, Iligan City",branchId:"",lat:"",lng:"",currency:"PHP",vatRate:12,vatInclusive:true,
+      scriptUrl:"",syncEnabled:false,semaphoreVia:"relay",lowStockThreshold:10,expiryWarnDays:3,
+      logo:"",license:null,tin:"", receiptFooter:"Salamat! Balik kamo. — Precision. Scale. Control.",dataTier:"LITE"},
+    users:[],session:null,
+    categories:["Breads","Pastries","Cakes","Cookies","Beverages","Pasalubong"],
+    products:[],materials:[],lots:[],recipes:[],productions:[],
+    sales:[],orders:[],customers:[],suppliers:[],purchases:[],
+    adjustments:[],notifications:[],webhooks:[],syncQueue:[],zreadings:[],deliveries:[],
+    counters:{or:1000,po:100,ord:100,prod:100}
+  }},
+  load(){try{const r=localStorage.getItem(APP.key);this.cache=r?Object.assign(this.blank(),JSON.parse(r)):this.blank();}catch(e){this.cache=this.blank();}return this.cache;},
+  save(){try{localStorage.setItem(APP.key,JSON.stringify(this.cache));}catch(e){toast("Storage full — export & archive old sales","bad");}},
+};
+let D=DB.load();
+
+/* ---------------- Toast ---------------- */
+function toast(msg,kind){const t=document.createElement("div");t.className="toast "+(kind||"");t.textContent=msg;$("#toasthost").appendChild(t);setTimeout(()=>{t.style.opacity="0";t.style.transition="opacity .3s";setTimeout(()=>t.remove(),320)},2800);}
+
+/* ---------------- Security: PBKDF2-SHA256 ---------------- */
+async function pbkdf2(pw,saltHex){
+  const enc=new TextEncoder();
+  const salt=saltHex?Uint8Array.from(saltHex.match(/.{2}/g).map(h=>parseInt(h,16))):crypto.getRandomValues(new Uint8Array(16));
+  const km=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveBits"]);
+  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:100000,hash:"SHA-256"},km,256);
+  const hex=a=>[...new Uint8Array(a)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  return{hash:hex(bits),salt:hex(salt.buffer||salt)};
+}
+const ROLES={
+  admin:{label:"Administrator",perms:["*"]},
+  manager:{label:"Manager",perms:["dashboard","pos","products","inventory","production","orders","customers","suppliers","deliveries","cyra","reports","notify","scan"]},
+  cashier:{label:"Cashier",perms:["pos","orders","customers","scan","dashboard"]},
+  baker:{label:"Baker",perms:["production","inventory","scan","deliveries","dashboard"]},
+};
+function can(view){const u=D.session;if(!u)return false;const p=ROLES[u.role]?.perms||[];return p.includes("*")||p.includes(view);}
+
+/* ---------------- Licensing (offline-verifiable) ---------------- */
+const LIC_SALT="NEXARCH-CYRABELL-SALT-2026";
+async function sha256hex(str){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+const b64u={enc:s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),
+            dec:s=>decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/"))))};
+async function verifyLicense(key){
+  try{
+    const p=JSON.parse(b64u.dec(String(key).trim().replace(/^NX(HQ|B1)-/,"")));
+    if(p.a!=="NEXBAKE")return{ok:false,why:"This key is for "+p.a};
+    const sig=(await sha256hex([p.a,p.l,p.b,p.e,p.x,LIC_SALT].join("|"))).slice(0,16);
+    if(sig!==p.s)return{ok:false,why:"Invalid signature — key altered or mistyped"};
+    if(p.b&&D.settings.branchId&&p.b!==D.settings.branchId)return{ok:false,why:"Key is bound to branch "+p.b};
+    return{ok:true,lic:p,expired:new Date(p.x+"T23:59:59")<new Date()};
+  }catch(e){return{ok:false,why:"Unreadable key format"};}
+}
+function licStatus(){
+  const L=D.settings.license;
+  if(!L)return{cls:"b-warn",txt:"TRIAL"};
+  return new Date(L.x+"T23:59:59")<new Date()?{cls:"b-bad",txt:"LICENSE EXPIRED"}:{cls:"b-ok",txt:L.e.toUpperCase()};
+}
+
+/* ---------------- Cloud sync (Google Apps Script) ---------------- */
+async function postGAS(payload){
+  const url=D.settings.scriptUrl;if(!url)throw new Error("No Apps Script URL configured");
+  const body=new URLSearchParams({payload:JSON.stringify(payload)}); // urlencoded avoids CORS preflight
+  const r=await fetch(url,{method:"POST",body});
+  return r.json();
+}
+function queueSync(table,op,row){
+  if(!D.settings.syncEnabled)return;
+  row=Object.assign({},row,{branch:D.settings.branchId||""});
+  D.syncQueue.push({id:uid("SY"),table,op,row,ts:new Date().toISOString()});
+  DB.save();flushSync();
+}
+let syncBusy=false;
+async function sendHeartbeat(){
+  if(!D.settings.syncEnabled||!D.settings.scriptUrl||!navigator.onLine||!D.settings.branchId)return;
+  const k=new Date().toISOString().slice(0,10);
+  const today=D.sales.filter(x=>String(x.ts).slice(0,10)===k&&!x.void);
+  try{await postGAS({action:"heartbeat",row:{
+    branch:D.settings.branchId,name:D.settings.shopName,ts:new Date().toISOString(),
+    todaySales:today.reduce((a,x)=>a+(+x.total||0),0),txns:today.length,
+    lowStock:D.products.filter(p=>p.active&&p.stock<=D.settings.lowStockThreshold&&p.stock<900).length,
+    expiring:D.lots.filter(l=>l.qty>0&&l.exp&&(new Date(l.exp)-Date.now())<2*864e5).length,
+    lat:D.settings.lat||"",lng:D.settings.lng||"",ver:APP.ver}});}catch(e){}
+}
+async function flushSync(){
+  if(syncBusy||!navigator.onLine||!D.settings.syncEnabled||!D.settings.scriptUrl||!D.syncQueue.length)return;
+  syncBusy=true;
+  try{
+    const batch=D.syncQueue.slice(0,40);
+    const res=await postGAS({action:"sync",device:APP.name,items:batch});
+    if(res&&res.ok){D.syncQueue=D.syncQueue.slice(batch.length);DB.save();updateSyncBadge();if(D.syncQueue.length)setTimeout(flushSync,400);}
+  }catch(e){/* stays queued */}
+  syncBusy=false;updateSyncBadge();
+}
+window.addEventListener("online",()=>{updateSyncBadge();flushSync();});
+window.addEventListener("offline",updateSyncBadge);
+function updateSyncBadge(){const el=$("#syncbadge");if(!el)return;
+  const on=navigator.onLine, q=D.syncQueue.length;
+  el.innerHTML=`<span class="glow ${on?(q?"warn":""):"bad"}" style="${on&&!q?"":""}"></span>${on?(q?q+" queued":"Synced"):"Offline"}`;
+}
+
+/* ---------------- Notifications engine ---------------- */
+async function sendNotification({channel,to,subject,message}){
+  const rec={id:uid("NT"),ts:new Date().toISOString(),channel,to,subject:subject||"",message,status:"pending",by:D.session?.name||"system"};
+  D.notifications.unshift(rec);
+  try{
+    if(channel==="email"||channel==="sms"){
+      if(!D.settings.scriptUrl)throw new Error("Relay not configured");
+      const res=await postGAS({action:"notify",channel,to,subject,message});
+      rec.status=res&&res.ok?"sent":"failed:"+(res&&res.error||"relay error");
+    }else if(channel==="webhook"){
+      const hook=D.webhooks.find(w=>w.id===to);
+      if(!hook)throw new Error("Webhook not found");
+      if(D.settings.scriptUrl){const res=await postGAS({action:"webhook",url:hook.url,body:{app:APP.name,subject,message,ts:rec.ts}});rec.status=res&&res.ok?"sent":"failed";}
+      else{await fetch(hook.url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({app:APP.name,subject,message})});rec.status="sent";}
+    }else if(channel==="whatsapp"){window.open("https://wa.me/"+String(to).replace(/\D/g,"")+"?text="+encodeURIComponent(message),"_blank");rec.status="opened";}
+    else if(channel==="viber"){window.open("viber://forward?text="+encodeURIComponent(message),"_blank");rec.status="opened";}
+    else if(channel==="messenger"){window.open("https://m.me/"+encodeURIComponent(to||""),"_blank");rec.status="opened";}
+  }catch(e){rec.status="failed:"+e.message;}
+  DB.save();queueSync("Notifications","append",rec);
+  return rec;
+}
+
+/* ---------------- Seed demo data ---------------- */
+function seedDemo(){
+  const P=(name,cat,price,cost,emoji,stock,barcode)=>({id:uid("PR"),name,cat,price,cost,emoji,stock,barcode,active:true,trackLots:cat!=="Beverages"});
+  D.products=[
+    P("Pandesal (10 pcs)","Breads",35,18,"🥖",120,"4800001000011"),P("Spanish Bread","Breads",12,6,"🥐",80,"4800001000028"),
+    P("Wheat Loaf","Breads",85,48,"🍞",24,"4800001000035"),P("Ensaymada","Pastries",25,12,"🧁",60,"4800001000042"),
+    P("Cheese Roll","Pastries",22,11,"🥮",55,"4800001000059"),P("Egg Pie Slice","Pastries",30,14,"🥧",30,"4800001000066"),
+    P("Chocolate Cake 8\"","Cakes",550,290,"🎂",6,"4800001000073"),P("Ube Cake 8\"","Cakes",580,310,"🍰",4,"4800001000080"),
+    P("Chocolate Chip (6)","Cookies",45,22,"🍪",40,"4800001000097"),P("Brewed Coffee","Beverages",45,15,"☕",999,"4800001000103"),
+    P("Iced Tea","Beverages",35,10,"🥤",999,"4800001000110"),P("Piaya Box (12)","Pasalubong",120,65,"🫓",25,"4800001000127"),
+  ];
+  D.materials=[
+    {id:uid("MT"),name:"All-purpose Flour",unit:"kg",stock:85,reorder:25,cost:52,supplier:"Iligan Milling"},
+    {id:uid("MT"),name:"Bread Flour",unit:"kg",stock:40,reorder:20,cost:58,supplier:"Iligan Milling"},
+    {id:uid("MT"),name:"Refined Sugar",unit:"kg",stock:32,reorder:15,cost:78,supplier:"SweetCo"},
+    {id:uid("MT"),name:"Butter",unit:"kg",stock:9,reorder:8,cost:420,supplier:"DairyBest"},
+    {id:uid("MT"),name:"Eggs",unit:"tray",stock:14,reorder:6,cost:230,supplier:"Farm Fresh"},
+    {id:uid("MT"),name:"Instant Yeast",unit:"kg",stock:2.5,reorder:1,cost:380,supplier:"BakePro"},
+    {id:uid("MT"),name:"Ube Halaya",unit:"kg",stock:4,reorder:3,cost:260,supplier:"Local Coop"},
+  ];
+  const fl=D.materials[0].id,bf=D.materials[1].id,su=D.materials[2].id,bu=D.materials[3].id,eg=D.materials[4].id,ye=D.materials[5].id;
+  D.recipes=[
+    {id:uid("RC"),productId:D.products[0].id,name:"Pandesal Batch",yieldQty:30,items:[{mid:fl,qty:5},{mid:su,qty:.8},{mid:ye,qty:.08},{mid:eg,qty:.5}]},
+    {id:uid("RC"),productId:D.products[3].id,name:"Ensaymada Batch",yieldQty:24,items:[{mid:bf,qty:2.4},{mid:bu,qty:.9},{mid:su,qty:.7},{mid:eg,qty:1}]},
+  ];
+  D.customers=[
+    {id:uid("CU"),name:"Maria Santos",phone:"+639171234567",email:"maria@example.com",points:120,scpwd:false,notes:"Weekly cake orders"},
+    {id:uid("CU"),name:"Lolo Ben Dela Cruz",phone:"+639182223344",email:"",points:45,scpwd:true,scId:"SC-2211-0042",notes:"Senior citizen"},
+  ];
+  D.suppliers=[
+    {id:uid("SU"),name:"Iligan Milling Corp",contact:"Ana Reyes",phone:"+63631234567",email:"orders@iliganmilling.ph",terms:"NET 30"},
+    {id:uid("SU"),name:"DairyBest Distribution",contact:"Jun Torres",phone:"+639998887766",email:"sales@dairybest.ph",terms:"COD"},
+  ];
+  // Expiring lots
+  const d=(n)=>{const x=new Date();x.setDate(x.getDate()+n);return x.toISOString().slice(0,10);};
+  D.lots=[
+    {id:uid("LT"),productId:D.products[2].id,lotNo:"WL-0715A",qty:24,mfg:todayStr(),exp:d(2)},
+    {id:uid("LT"),productId:D.products[5].id,lotNo:"EP-0714B",qty:30,mfg:todayStr(),exp:d(1)},
+    {id:uid("LT"),productId:D.products[11].id,lotNo:"PY-0701",qty:25,mfg:todayStr(),exp:d(20)},
+  ];
+  // 14 days of sales history for BI/forecast
+  const now=new Date();
+  for(let day=13;day>=0;day--){
+    const base=3800+Math.sin(day/2)*700+Math.random()*900;
+    const n=6+Math.floor(Math.random()*6);
+    for(let i=0;i<n;i++){
+      const dt=new Date(now);dt.setDate(dt.getDate()-day);dt.setHours(6+Math.floor(Math.random()*12),Math.floor(Math.random()*60));
+      const p=D.products[Math.floor(Math.random()*D.products.length)];
+      const qty=1+Math.floor(Math.random()*4);
+      const gross=p.price*qty;
+      D.sales.push({id:uid("SL"),or:"OR-"+(D.counters.or++),ts:dt.toISOString(),
+        lines:[{pid:p.id,name:p.name,qty,price:p.price,cost:p.cost}],
+        sub:gross,disc:0,discType:"",vat:+(gross-gross/1.12).toFixed(2),total:gross,pay:"Cash",tender:gross,change:0,cashier:"Demo",void:false});
+    }
+    void base;
+  }
+  D.orders=[
+    {id:uid("OD"),no:"ORD-"+(D.counters.ord++),customer:"Maria Santos",phone:"+639171234567",item:"Ube Cake 8\" — 'Happy 60th Lola Nena'",due:d(2),amount:580,deposit:200,status:"In Production",notes:"Yellow icing accents"},
+    {id:uid("OD"),no:"ORD-"+(D.counters.ord++),customer:"Brgy. Buru-un SK",phone:"+639055551212",item:"200 pcs Pandesal + 100 Cheese Rolls",due:d(1),amount:2900,deposit:1000,status:"Confirmed",notes:"Fiesta breakfast, deliver 5:30 AM"},
+  ];
+  D.webhooks=[{id:uid("WH"),name:"Zapier — Daily Z-Report",url:"https://hooks.zapier.com/hooks/catch/XXXX/XXXX",events:["zreading"]}];
+  DB.save();
+}
+/* ---------------- Icons ---------------- */
+const IC={
+  dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
+  pos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M2 9h20M7 14h4"/></svg>',
+  inv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 8.5L12 13l8.7-4.5M12 13v8"/></svg>',
+  prod:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M4.9 19.1l2.2-2.2M16.9 7.1l2.2-2.2"/></svg>',
+  cake:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21h16M5 21v-6a2 2 0 012-2h10a2 2 0 012 2v6M12 8v5M12 8a2 2 0 002-2c0-1-2-3-2-3s-2 2-2 3a2 2 0 002 2z"/></svg>',
+  cust:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 010 7M21.5 20c0-2.8-1.7-4.8-4.2-5.6"/></svg>',
+  supp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 8h14v10H1zM15 11h4l4 4v3h-8M5.5 21a2 2 0 100-4 2 2 0 000 4zM18.5 21a2 2 0 100-4 2 2 0 000 4z"/></svg>',
+  rep:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V4M3 17l5-5 4 3 6-7 3 3"/></svg>',
+  scan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M7 8v8M11 8v8M15 8v8M18 8v8"/></svg>',
+  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 10-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9zM10 20a2.2 2.2 0 004 0"/></svg>',
+  hub:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="5" r="2"/><circle cx="19.5" cy="5" r="2"/><circle cx="4.5" cy="19" r="2"/><circle cx="19.5" cy="19" r="2"/><path d="M6 6.3l3.8 3.8M18 6.3l-3.8 3.8M6 17.7l3.8-3.8M18 17.7l-3.8-3.8"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3h0a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.6h0a1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9v0a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+};
+const HEX_LOGO='<svg class="hex" viewBox="0 0 40 40"><path d="M20 3 34 11.5v17L20 37 6 28.5v-17z" fill="none" stroke="#00B8D9" stroke-width="2.4"/><path d="M20 10 28 15v10l-8 5-8-5V15z" fill="#FFD60A" opacity=".9"/></svg>';
+
+/* ---------------- Router & shell ---------------- */
+const VIEWS=[
+  {id:"dashboard",label:"Dashboard",icon:IC.dash,sec:"Operations"},
+  {id:"pos",label:"POS",icon:IC.pos,sec:"Operations"},
+  {id:"orders",label:"Orders",icon:IC.cake,sec:"Operations"},
+  {id:"scan",label:"Scan",icon:IC.scan,sec:"Operations"},
+  {id:"inventory",label:"Inventory",icon:IC.inv,sec:"Back of House"},
+  {id:"production",label:"Production",icon:IC.prod,sec:"Back of House"},
+  {id:"products",label:"Products",icon:IC.inv,sec:"Back of House"},
+  {id:"suppliers",label:"Purchasing",icon:IC.supp,sec:"Back of House"},
+  {id:"deliveries",label:"Deliveries",icon:IC.supp,sec:"Back of House"},
+  {id:"customers",label:"Customers",icon:IC.cust,sec:"Management"},
+  {id:"reports",label:"BI & Reports",icon:IC.rep,sec:"Management"},
+  {id:"notify",label:"Notifications",icon:IC.bell,sec:"Management"},
+  {id:"integrations",label:"Integrations",icon:IC.hub,sec:"Management"},
+  {id:"settings",label:"Settings",icon:IC.gear,sec:"Management"},
+];
+const TABBAR=["dashboard","pos","scan","inventory","menu"];
+let currentView="dashboard";
+
+function renderShell(){
+  $("#root").innerHTML=`
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">${D.settings.logo?`<img src="${D.settings.logo}" style="height:34px;border-radius:7px">`:HEX_LOGO}<div><div class="t1">NEX<b>BAKE</b></div><div class="t2">Bakery Management</div></div></div>
+      <nav id="navhost" style="flex:1"></nav>
+      <div style="padding:10px 8px;border-top:1px solid var(--line);font-size:10.5px;color:var(--faint);line-height:1.6">
+        NEXARCH Systems Engineering<br>Precision. Scale. Control.<br><span class="mono">v${APP.ver}</span>
+      </div>
+    </aside>
+    <div id="main">
+      <div id="topbar">
+        <button class="btn sm" id="mobilebrand" style="border:none;background:none;padding:0;display:flex;gap:8px;align-items:center">${HEX_LOGO}</button>
+        <div style="flex:1;min-width:0">
+          <div class="brandfont" style="font-size:14px;font-weight:700">${esc(D.settings.shopName)}</div>
+          <div style="font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(D.settings.branch)}</div>
+        </div>
+        <span class="badge ${licStatus().cls}" title="License">${licStatus().txt}</span>
+        <span class="badge" id="syncbadge"></span>
+        <button class="btn sm" id="userbtn" title="Account">${esc((D.session?.name||"?").split(" ")[0])}</button>
+      </div>
+      <div id="viewhost"></div>
+    </div>
+  </div>
+  <nav id="tabbar"></nav>`;
+  const secs={};VIEWS.forEach(v=>{if(!can(v.id))return;(secs[v.sec]=secs[v.sec]||[]).push(v);});
+  $("#navhost").innerHTML=Object.entries(secs).map(([s,vs])=>`<div class="navsec">${s}</div>`+vs.map(v=>`<button class="navbtn" data-v="${v.id}">${v.icon}${v.label}</button>`).join("")).join("");
+  $("#tabbar").innerHTML=TABBAR.filter(id=>id==="menu"||can(id)).map(id=>{
+    if(id==="menu")return`<button class="tabbtn" id="tab-menu">${IC.hub}Menu</button>`;
+    const v=VIEWS.find(x=>x.id===id);return`<button class="tabbtn" data-v="${id}">${v.icon}${v.label}</button>`;}).join("");
+  $$("[data-v]").forEach(b=>b.onclick=()=>nav(b.dataset.v));
+  const tm=$("#tab-menu");if(tm)tm.onclick=openMenuSheet;
+  $("#userbtn").onclick=()=>{if(confirm("Sign out of NEXBAKE?")){D.session=null;DB.save();boot();}};
+  updateSyncBadge();
+  nav(currentView);
+}
+function openMenuSheet(){
+  const secs={};VIEWS.forEach(v=>{if(!can(v.id))return;(secs[v.sec]=secs[v.sec]||[]).push(v);});
+  const m=modal(`<h3 style="margin-bottom:4px">All modules</h3><div class="muted" style="font-size:12px;margin-bottom:10px">${esc(D.session.name)} · ${esc(D.session.role)}</div>
+    ${Object.entries(secs).map(([sec,vs])=>`<div class="navsec" style="margin:10px 0 6px">${sec}</div>
+      <div class="menugrid">${vs.map(v=>`<button class="menucell ${v.id===currentView?"active":""}" data-mv="${v.id}">${v.icon}<span>${v.label}</span></button>`).join("")}</div>`).join("")}
+    <button class="btn" id="msignout" style="width:100%;margin-top:14px">Sign out</button>`);
+  m.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{m.remove();nav(b.dataset.mv);});
+  m.querySelector("#msignout").onclick=()=>{if(confirm("Sign out of NEXBAKE?")){D.session=null;DB.save();boot();}};
+}
+function nav(v){
+  if(!can(v)){toast("Your role doesn't include "+v,"warn");return;}
+  currentView=v;
+  $$("[data-v]").forEach(b=>b.classList.toggle("active",b.dataset.v===v));
+  const fn=Views[v];$("#viewhost").innerHTML="";if(fn)fn($("#viewhost"));
+  window.scrollTo(0,0);
+}
+function modal(html){
+  const back=document.createElement("div");back.className="modalback";
+  back.innerHTML=`<div class="modal">${html}</div>`;
+  back.onclick=e=>{if(e.target===back)back.remove();};
+  document.body.appendChild(back);return back;
+}
+
+/* ---------------- Charts (canvas, dependency-free) ---------------- */
+function drawLineChart(cv,labels,series,opts={}){
+  const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext("2d");c.scale(dpr,dpr);
+  const all=series.flatMap(s=>s.data).filter(isFinite),max=Math.max(...all,1)*1.12,min=0;
+  const padL=44,padB=22,padT=10,padR=8,iw=W-padL-padR,ih=H-padT-padB;
+  c.strokeStyle="#1C3A6E";c.fillStyle="#5A729B";c.font="10px JetBrains Mono";c.lineWidth=1;
+  for(let i=0;i<=3;i++){const y=padT+ih*i/3;c.beginPath();c.moveTo(padL,y);c.lineTo(W-padR,y);c.stroke();
+    c.fillText(Math.round(max-(max-min)*i/3).toLocaleString(),4,y+3);}
+  const step=Math.ceil(labels.length/6);
+  labels.forEach((l,i)=>{if(i%step)return;c.fillText(l,padL+iw*i/(labels.length-1||1)-10,H-6);});
+  series.forEach(s=>{
+    c.strokeStyle=s.color;c.lineWidth=2;c.setLineDash(s.dash||[]);c.beginPath();let pen=false;
+    s.data.forEach((v,i)=>{if(!isFinite(v)){pen=false;return;}const x=padL+iw*i/(s.data.length-1||1),y=padT+ih*(1-(v-min)/(max-min));pen?c.lineTo(x,y):c.moveTo(x,y);pen=true;});
+    c.stroke();c.setLineDash([]);
+    if(s.fill&&s.data.every(isFinite)){c.lineTo(padL+iw,padT+ih);c.lineTo(padL,padT+ih);c.closePath();c.fillStyle=s.fill;c.fill();}
+  });
+}
+function drawBarChart(cv,labels,data,color){
+  const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext("2d");c.scale(dpr,dpr);
+  const max=Math.max(...data,1)*1.15,padL=40,padB=40,padT=8,iw=W-padL-8,ih=H-padT-padB;
+  c.fillStyle="#5A729B";c.font="10px JetBrains Mono";
+  const bw=Math.min(34,iw/data.length*.62);
+  data.forEach((v,i)=>{
+    const x=padL+iw*(i+.5)/data.length-bw/2,h=ih*v/max,y=padT+ih-h;
+    const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,color||"#00B8D9");g.addColorStop(1,"rgba(0,184,217,.25)");
+    c.fillStyle=g;c.beginPath();c.roundRect(x,y,bw,h,[4,4,0,0]);c.fill();
+    c.fillStyle="#8FA6C8";c.save();c.translate(x+bw/2,H-30);c.rotate(-.5);c.textAlign="right";
+    c.fillText(String(labels[i]).slice(0,12),0,8);c.restore();
+  });
+}
+/* ---------------- CYRA AI/ML (on-device) ---------------- */
+const CYRA={
+  velocity(days=14){ // EWMA units/day per product from local sale lines
+    const byDay={};const cut=Date.now()-days*864e5;
+    D.sales.filter(s=>!s.void&&new Date(s.ts).getTime()>cut).forEach(s=>{const k=s.ts.slice(0,10);
+      (s.lines||[]).forEach(l=>{((byDay[l.pid]=byDay[l.pid]||{})[k]=(byDay[l.pid][k]||0)+l.qty);});});
+    const out={};Object.entries(byDay).forEach(([pid,dmap])=>{
+      let ew=0,init=false;for(let i=days-1;i>=0;i--){const d=new Date(Date.now()-i*864e5),k=d.toISOString().slice(0,10);
+        const v=dmap[k]||0;ew=init?.3*v+.7*ew:v;init=true;}
+      out[pid]=+ew.toFixed(2);});
+    return out;
+  },
+  cover(){
+    const vel=this.velocity();
+    return D.products.filter(p=>p.active).map(p=>({p,vel:vel[p.id]||0,
+      cover:(vel[p.id]||0)>0.05?+(p.stock/(vel[p.id]||1)).toFixed(1):null}))
+      .sort((a,b)=>(a.cover??99)-(b.cover??99));
+  },
+  deadStock(days=7){
+    const cut=Date.now()-days*864e5,sold=new Set();
+    D.sales.filter(s=>!s.void&&new Date(s.ts).getTime()>cut).forEach(s=>(s.lines||[]).forEach(l=>sold.add(l.pid)));
+    return D.products.filter(p=>p.active&&p.stock>0&&!sold.has(p.id));
+  },
+  hourHeat(days=14){
+    const h=Array(24).fill(0),cut=Date.now()-days*864e5;
+    D.sales.filter(s=>!s.void&&new Date(s.ts).getTime()>cut).forEach(s=>h[new Date(s.ts).getHours()]+=s.total);
+    return h;
+  },
+  health(){
+    const ser=this.dailySeries(14),mean=ser.data.reduce((a,b)=>a+b,0)/14||1;
+    let num=0,den=0;const xm=6.5,ym=mean;
+    ser.data.forEach((y,x)=>{num+=(x-xm)*(y-ym);den+=(x-xm)**2;});
+    const slope=den?num/den:0;
+    const trend=Math.max(0,Math.min(1,.5+slope/(mean*.15)));
+    const lows=D.products.filter(p=>p.active&&p.stock<=D.settings.lowStockThreshold).length,tot=D.products.filter(p=>p.active).length||1;
+    const expiring=D.lots.filter(l=>l.qty>0&&l.exp&&(new Date(l.exp)-Date.now())<2*864e5).length;
+    const backlog=D.syncQueue.length;
+    const dead=this.deadStock().length;
+    const parts=[
+      {k:"Sales trend",w:.34,v:trend,note:trend<.45?"trending down ~"+peso(Math.abs(slope))+"/day":""},
+      {k:"Stock depth",w:.24,v:1-lows/tot,note:lows?lows+" SKU(s) at/below reorder":""},
+      {k:"Freshness",w:.16,v:Math.max(0,1-expiring*.34),note:expiring?expiring+" lot(s) expiring <48h":""},
+      {k:"Sell-through",w:.14,v:Math.max(0,1-dead*.15),note:dead?dead+" product(s) unsold 7 days":""},
+      {k:"Sync",w:.12,v:backlog>20?0:backlog>5?.6:1,note:backlog>5?backlog+" records queued offline":""}];
+    const score=Math.round(parts.reduce((a,p)=>a+p.w*p.v,0)*100);
+    return{score,grade:score>=85?"A":score>=70?"B":score>=55?"C":score>=40?"D":"E",
+      drivers:parts.filter(p=>p.v<0.75&&p.note).sort((a,b)=>a.v*a.w-b.v*b.w).map(p=>p.note)};
+  },
+  briefing(){
+    const h=this.health(),k=new Date().toISOString().slice(0,10);
+    const today=D.sales.filter(s=>s.ts.slice(0,10)===k&&!s.void);
+    const fc=this.holtForecast(this.dailySeries(14).data,1)[0];
+    let out=`CYRA BRANCH BRIEFING — ${D.settings.shopName}
+${new Date().toLocaleDateString("en-PH",{weekday:"long",month:"short",day:"numeric"})}
+
+`;
+    out+=`Health ${h.grade} (${h.score}). Today: ${peso(today.reduce((a,s)=>a+s.total,0))} / ${today.length} txns. CYRA expects ~${peso(fc)} by close.
+`;
+    if(h.drivers.length)out+=`Focus: ${h.drivers.join("; ")}.\n`;
+    const crit=this.cover().filter(x=>x.cover!==null&&x.cover<2).slice(0,4);
+    if(crit.length)out+=`Bake/restock first: `+crit.map(c=>`${c.p.name} (~${c.cover}d left)`).join(", ")+".\n";
+    const heat=this.hourHeat();const peak=heat.indexOf(Math.max(...heat));
+    out+=`Peak hour: ${peak}:00–${peak+1}:00 — staff up before it.
+`;
+    out+=`
+— CYRA · ${D.settings.branchId||"branch"} · Precision. Scale. Control.`;
+    return out;
+  },
+  dailySeries(days=14){
+    const out=[],lbl=[];
+    for(let i=days-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.toISOString().slice(0,10);
+      out.push(D.sales.filter(s=>!s.void&&s.ts.slice(0,10)===k).reduce((a,s)=>a+s.total,0));
+      lbl.push(d.toLocaleDateString("en-PH",{month:"numeric",day:"numeric"}));}
+    return{data:out,labels:lbl};
+  },
+  holtForecast(series,h=7,alpha=.5,beta=.3){ // Holt double exponential smoothing
+    if(series.length<3)return Array(h).fill(series.at(-1)||0);
+    let l=series[0],b=series[1]-series[0];
+    for(let i=1;i<series.length;i++){const pl=l;l=alpha*series[i]+(1-alpha)*(l+b);b=beta*(l-pl)+(1-beta)*b;}
+    return Array.from({length:h},(_,i)=>Math.max(0,l+b*(i+1)));
+  },
+  anomalies(series,labels){ // z-score
+    const m=series.reduce((a,b)=>a+b,0)/series.length;
+    const sd=Math.sqrt(series.reduce((a,b)=>a+(b-m)**2,0)/series.length)||1;
+    return series.map((v,i)=>({label:labels[i],v,z:(v-m)/sd})).filter(x=>Math.abs(x.z)>1.8);
+  },
+  reorderAdvice(){
+    const out=[];
+    D.materials.forEach(m=>{if(m.stock<=m.reorder)out.push({kind:"material",name:m.name,msg:`${m.name} at ${m.stock}${m.unit} — reorder point ${m.reorder}${m.unit}. Suggest PO to ${m.supplier||"supplier"}.`});});
+    D.products.filter(p=>p.active&&p.stock<=D.settings.lowStockThreshold&&p.stock<900).forEach(p=>out.push({kind:"product",name:p.name,msg:`${p.name} low at ${p.stock} pcs — schedule a production batch.`}));
+    return out;
+  },
+  expiryAlerts(){
+    const warn=D.settings.expiryWarnDays,now=new Date();
+    return D.lots.filter(l=>l.qty>0).map(l=>{const d=Math.ceil((new Date(l.exp)-now)/864e5);return{...l,days:d};})
+      .filter(l=>l.days<=warn).sort((a,b)=>a.days-b.days);
+  }
+};
+
+/* ---------------- Views ---------------- */
+const Views={};
+
+/* ===== DASHBOARD ===== */
+Views.dashboard=host=>{
+  const today=todayStr();
+  const tSales=D.sales.filter(s=>!s.void&&s.ts.slice(0,10)===today);
+  const rev=tSales.reduce((a,s)=>a+s.total,0);
+  const txn=tSales.length;
+  const items=tSales.reduce((a,s)=>a+s.lines.reduce((x,l)=>x+l.qty,0),0);
+  const cogs=tSales.reduce((a,s)=>a+s.lines.reduce((x,l)=>x+(l.cost||0)*l.qty,0),0);
+  const margin=rev?((rev-cogs)/rev*100):0;
+  const yday=(()=>{const d=new Date();d.setDate(d.getDate()-1);const k=d.toISOString().slice(0,10);
+    return D.sales.filter(s=>!s.void&&s.ts.slice(0,10)===k).reduce((a,s)=>a+s.total,0);})();
+  const delta=yday?((rev-yday)/yday*100):0;
+  const exp=CYRA.expiryAlerts(),adv=CYRA.reorderAdvice();
+  const dueOrders=D.orders.filter(o=>o.status!=="Released"&&o.status!=="Cancelled");
+  const ser=CYRA.dailySeries(14),fc=CYRA.holtForecast(ser.data,7);
+
+  host.innerHTML=`
+  <div class="viewtitle">Good ${new Date().getHours()<12?"morning":"day"}, ${esc(D.session.name.split(" ")[0])} 🥖</div>
+  <div class="viewsub">${new Date().toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric",year:"numeric"})} · ${esc(D.settings.branch)}</div>
+
+  <div class="ovendeck" style="margin-bottom:14px">
+    <div class="oven"><div class="ol"><span class="glow"></span>Today's Sales</div><div class="ov">${peso(rev)}</div><div class="os ${delta>=0?"up":"down"}">${delta>=0?"▲":"▼"} ${Math.abs(delta).toFixed(1)}% vs yesterday</div></div>
+    <div class="oven"><div class="ol">Transactions</div><div class="ov">${txn}</div><div class="os">${items} items sold</div></div>
+    <div class="oven"><div class="ol">Gross Margin</div><div class="ov">${margin.toFixed(1)}%</div><div class="os">COGS ${peso(cogs)}</div></div>
+    <div class="oven"><div class="ol"><span class="glow ${exp.length?"warn":""}"></span>Expiring Lots</div><div class="ov">${exp.length}</div><div class="os">within ${D.settings.expiryWarnDays} days</div></div>
+    <div class="oven"><div class="ol"><span class="glow ${adv.length?"warn":""}"></span>Restock Advice</div><div class="ov">${adv.length}</div><div class="os">CYRA suggestions</div></div>
+    <div class="oven"><div class="ol">Open Orders</div><div class="ov">${dueOrders.length}</div><div class="os">${peso(dueOrders.reduce((a,o)=>a+o.amount-o.deposit,0))} receivable</div></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card"><div class="spread"><h3 style="font-size:14px">14-Day Sales + CYRA 7-Day Forecast</h3><span class="badge cyan">Holt model</span></div>
+      <canvas class="chart" id="cv-sales"></canvas></div>
+    <div class="card"><h3 style="font-size:14px;margin-bottom:6px">Top Products (7 days)</h3><canvas class="chart" id="cv-top"></canvas></div>
+  </div>
+
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card">
+      <h3 style="font-size:14px;margin-bottom:10px">⚠️ CYRA Advisories</h3>
+      ${(adv.length||exp.length)?"":'<div class="muted">All clear — stock levels and shelf life healthy.</div>'}
+      ${exp.map(l=>{const p=D.products.find(x=>x.id===l.productId);return`<div class="row" style="padding:7px 0;border-bottom:1px dashed var(--line)"><span class="badge ${l.days<=1?"bad":"warn"}">${l.days<=0?"EXPIRED":l.days+"d"}</span><div style="flex:1;font-size:13px"><b>${esc(p?.name||"?")}</b> lot ${esc(l.lotNo)} — ${l.qty} pcs, exp ${l.exp}</div></div>`;}).join("")}
+      ${adv.map(a=>`<div style="padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px">🔁 ${esc(a.msg)}</div>`).join("")}
+    </div>
+    <div class="card">
+      <div class="spread"><h3 style="font-size:14px">Upcoming Orders</h3><button class="btn sm" onclick="nav('orders')">All orders →</button></div>
+      ${dueOrders.slice(0,5).map(o=>`<div style="padding:9px 0;border-bottom:1px dashed var(--line)">
+        <div class="spread"><b style="font-size:13px">${esc(o.customer)}</b><span class="badge ${o.status==="Ready"?"ok":"cyan"}">${esc(o.status)}</span></div>
+        <div class="muted">${esc(o.item)} · due ${o.due} · bal ${peso(o.amount-o.deposit)}</div></div>`).join("")||'<div class="muted">No open orders.</div>'}
+    </div>
+  </div>`;
+
+  drawLineChart($("#cv-sales"),[...ser.labels,...fc.map((_,i)=>"+"+(i+1))],
+    [{data:[...ser.data,...Array(7).fill(NaN)],color:"#00B8D9",fill:"rgba(0,184,217,.12)"},
+     {data:[...Array(13).fill(NaN),ser.data.at(-1),...fc],color:"#FFD60A",dash:[5,4]}]);
+  const cutoff=Date.now()-7*864e5,tally={};
+  D.sales.filter(s=>!s.void&&new Date(s.ts)>cutoff).forEach(s=>s.lines.forEach(l=>tally[l.name]=(tally[l.name]||0)+l.qty));
+  const top=Object.entries(tally).sort((a,b)=>b[1]-a[1]).slice(0,7);
+  drawBarChart($("#cv-top"),top.map(t=>t[0]),top.map(t=>t[1]),"#E8A13D");
+};
+
+/* ===== POS ===== */
+let cart=[],posCat="All",posQuery="";
+Views.pos=host=>{
+  const render=()=>{
+    const cats=["All",...D.categories];
+    const prods=D.products.filter(p=>p.active&&(posCat==="All"||p.cat===posCat)&&(!posQuery||p.name.toLowerCase().includes(posQuery)||String(p.barcode).includes(posQuery)));
+    const sub=cart.reduce((a,l)=>a+l.price*l.qty,0);
+    const cust=cart.custRef?D.customers.find(c=>c.id===cart.custRef):null;
+    const scpwd=cart.discType==="SCPWD";
+    const disc=scpwd?+(sub/1.12*0.20).toFixed(2):(cart.discPct?+(sub*cart.discPct/100).toFixed(2):0);
+    const net=sub-disc;
+    const vat=scpwd?0:+(net-net/(1+D.settings.vatRate/100)).toFixed(2);
+    host.innerHTML=`
+    <div class="posgrid">
+      <div>
+        <div class="row" style="margin-bottom:10px">
+          <div class="searchbox">${IC.search}<input id="posq" placeholder="Search or scan barcode…" value="${esc(posQuery)}" enterkeyhint="done"></div>
+          <button class="btn" id="poscam">${IC.scan} Camera</button>
+        </div>
+        <div class="chiprow" style="margin-bottom:10px">${cats.map(c=>`<button class="catchip ${c===posCat?"active":""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+        <div class="prodgrid">${prods.map(p=>`
+          <button class="prodcard ${p.stock<=0?"out":""}" data-add="${p.id}">
+            <span class="emoji">${p.emoji||"🍞"}</span><span class="nm">${esc(p.name)}</span>
+            <span class="pr">${peso(p.price)}</span>
+            <span class="muted" style="font-size:10px">${p.stock>900?"∞":p.stock+" left"}</span>
+          </button>`).join("")||'<div class="muted">No products match.</div>'}</div>
+      </div>
+      <div class="card" style="position:sticky;top:70px;align-self:start">
+        <div class="spread"><h3 style="font-size:15px">Cart</h3>
+          <button class="linkish" id="custpick">${cust?("👤 "+esc(cust.name.split(" ")[0])):"+ Customer"}</button></div>
+        <div id="cartlines" style="max-height:34vh;overflow-y:auto;margin:6px 0">
+          ${cart.map((l,i)=>`<div class="cartline">
+            <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">${esc(l.name)}</div><div class="muted mono" style="font-size:11px">${peso(l.price)} × ${l.qty}</div></div>
+            <button class="qtybtn" data-dec="${i}">−</button><span class="mono" style="width:22px;text-align:center">${l.qty}</span><button class="qtybtn" data-inc="${i}">+</button>
+          </div>`).join("")||'<div class="muted" style="padding:14px 0">Tap products to add. Scanner adds automatically.</div>'}
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <button class="btn sm ${scpwd?"yellow":""}" id="scbtn">SC/PWD 20%</button>
+          <button class="btn sm ${cart.discPct?"yellow":""}" id="discbtn">${cart.discPct?cart.discPct+"% off":"% Discount"}</button>
+          <button class="btn sm danger" id="clearcart">Clear</button>
+        </div>
+        <div class="mono" style="font-size:13px;line-height:1.9">
+          <div class="spread"><span class="muted">Subtotal</span><span>${peso(sub)}</span></div>
+          ${disc?`<div class="spread"><span class="muted">${scpwd?"SC/PWD (VAT-exempt +20%)":"Discount"}</span><span class="down">−${peso(disc)}</span></div>`:""}
+          <div class="spread"><span class="muted">VAT ${scpwd?"exempt":"("+D.settings.vatRate+"% incl.)"}</span><span>${peso(vat)}</span></div>
+          <div class="spread" style="font-size:18px;font-weight:700;color:var(--yellow)"><span>TOTAL</span><span>${peso(net)}</span></div>
+        </div>
+        <button class="btn primary" style="width:100%;margin-top:10px;font-size:16px" id="paybtn" ${cart.length?"":"disabled"}>Charge ${peso(net)}</button>
+      </div>
+    </div>`;
+    // wire
+    $("#posq").oninput=e=>{posQuery=e.target.value.toLowerCase();const hit=D.products.find(p=>String(p.barcode)===e.target.value.trim());if(hit){addToCart(hit.id);posQuery="";}render();setTimeout(()=>{const q=$("#posq");q&&q.focus();},0);};
+    $("#poscam").onclick=()=>openScanner(code=>{const p=D.products.find(x=>String(x.barcode)===code);if(p){addToCart(p.id);toast("Added "+p.name,"ok");render();}else toast("No product with barcode "+code,"warn");});
+    $$("[data-cat]").forEach(b=>b.onclick=()=>{posCat=b.dataset.cat;render();});
+    $$("[data-add]").forEach(b=>b.onclick=()=>{addToCart(b.dataset.add);render();});
+    $$("[data-inc]").forEach(b=>b.onclick=()=>{cart[+b.dataset.inc].qty++;render();});
+    $$("[data-dec]").forEach(b=>b.onclick=()=>{const i=+b.dataset.dec;if(--cart[i].qty<=0)cart.splice(i,1);render();});
+    $("#clearcart").onclick=()=>{cart=[];render();};
+    $("#scbtn").onclick=()=>{cart.discType=cart.discType==="SCPWD"?"":"SCPWD";if(cart.discType)cart.discPct=0;render();};
+    $("#discbtn").onclick=()=>{const v=prompt("Discount % (0–50):",cart.discPct||"");if(v===null)return;cart.discPct=Math.min(50,Math.max(0,+v||0));if(cart.discPct)cart.discType="";render();};
+    $("#custpick").onclick=()=>pickCustomer(id=>{cart.custRef=id;render();});
+    $("#paybtn").onclick=()=>checkout(sub,disc,vat,net,render);
+  };
+  function addToCart(pid){const p=D.products.find(x=>x.id===pid);if(!p)return;
+    if(p.stock<=0){toast(p.name+" is out of stock","warn");return;}
+    const l=cart.find(x=>x.pid===pid);l?l.qty++:cart.push({pid,name:p.name,price:p.price,cost:p.cost,qty:1});}
+  render();
+};
+function pickCustomer(cb){
+  const m=modal(`<h3 style="margin-bottom:10px">Select customer</h3>
+    <input id="cq" placeholder="Search name or phone…"><div id="clist" style="margin-top:10px;max-height:50vh;overflow-y:auto"></div>
+    <button class="btn" style="width:100%;margin-top:10px" id="newc">+ New customer</button>`);
+  const list=q=>{m.querySelector("#clist").innerHTML=D.customers.filter(c=>!q||c.name.toLowerCase().includes(q)||c.phone.includes(q))
+    .map(c=>`<button class="btn" style="width:100%;justify-content:space-between;margin-bottom:6px" data-c="${c.id}"><span>${esc(c.name)} ${c.scpwd?'<span class="badge yellow" style="color:var(--yellow)">SC/PWD</span>':""}</span><span class="muted">${c.points} pts</span></button>`).join("");
+    m.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cb(b.dataset.c);m.remove();});};
+  m.querySelector("#cq").oninput=e=>list(e.target.value.toLowerCase());
+  m.querySelector("#newc").onclick=()=>{m.remove();editCustomer(null,id=>cb(id));};
+  list("");
+}
+function checkout(sub,disc,vat,net,rerender){
+  const m=modal(`<h3 style="margin-bottom:4px">Payment — ${peso(net)}</h3><div class="muted" style="margin-bottom:10px">OR-${D.counters.or}</div>
+    <div class="row">${["Cash","GCash","Maya","Card","Bank"].map(p=>`<button class="btn ${p==="Cash"?"primary":""}" data-p="${p}" style="flex:1">${p}</button>`).join("")}</div>
+    <label>Amount tendered</label><input id="tender" type="number" inputmode="decimal" value="${net.toFixed(2)}">
+    <div class="spread mono" style="margin:10px 0;font-size:16px"><span class="muted">Change</span><b id="chg" style="color:var(--ok)">₱0.00</b></div>
+    <button class="btn yellow" style="width:100%;font-size:16px" id="confirmpay">Complete Sale</button>`);
+  let pay="Cash";
+  const chg=()=>{const t=+m.querySelector("#tender").value||0;m.querySelector("#chg").textContent=peso(Math.max(0,t-net));};
+  m.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{pay=b.dataset.p;m.querySelectorAll("[data-p]").forEach(x=>x.classList.remove("primary"));b.classList.add("primary");});
+  m.querySelector("#tender").oninput=chg;chg();
+  m.querySelector("#confirmpay").onclick=()=>{
+    const tender=+m.querySelector("#tender").value||0;
+    if(pay==="Cash"&&tender<net){toast("Tendered amount is short","warn");return;}
+    const sale={id:uid("SL"),or:"OR-"+(D.counters.or++),ts:new Date().toISOString(),
+      lines:cart.map(l=>({...l})),sub,disc,discType:cart.discType||"",vat,total:net,pay,tender,
+      change:+(Math.max(0,tender-net)).toFixed(2),cashier:D.session.name,customer:cart.custRef||"",void:false};
+    // stock + FEFO lot deduction
+    sale.lines.forEach(l=>{const p=D.products.find(x=>x.id===l.pid);if(!p)return;
+      if(p.stock<990)p.stock=Math.max(0,p.stock-l.qty);
+      let need=l.qty;
+      D.lots.filter(x=>x.productId===p.id&&x.qty>0).sort((a,b)=>a.exp.localeCompare(b.exp))
+        .forEach(lot=>{if(need<=0)return;const take=Math.min(lot.qty,need);lot.qty-=take;need-=take;});});
+    if(cart.custRef){const c=D.customers.find(x=>x.id===cart.custRef);if(c)c.points+=Math.floor(net/50);}
+    D.sales.push(sale);DB.save();queueSync("Sales","append",flattenSale(sale));
+    m.remove();cart=[];rerender();
+    showReceipt(sale);
+    const low=CYRA.reorderAdvice();if(low.length)toast("CYRA: "+low.length+" restock advisories","warn");
+  };
+}
+function flattenSale(s){return{id:s.id,or:s.or,ts:s.ts,items:s.lines.map(l=>l.qty+"x "+l.name).join("; "),sub:s.sub,disc:s.disc,vat:s.vat,total:s.total,pay:s.pay,cashier:s.cashier,void:s.void?1:0};}
+function receiptText(s){
+  const st=D.settings,w=32,ctr=t=>t.length>=w?t:" ".repeat(Math.floor((w-t.length)/2))+t;
+  let r=ctr(st.shopName.toUpperCase())+"\n"+ctr(st.branch)+"\n";
+  if(st.tin)r+=ctr("TIN: "+st.tin)+"\n";
+  r+="-".repeat(w)+`\n${s.or}  ${new Date(s.ts).toLocaleString("en-PH",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})}\nCashier: ${s.cashier}\n`+"-".repeat(w)+"\n";
+  s.lines.forEach(l=>{const amt=peso(l.price*l.qty).padStart(10);const nm=(l.qty+" "+l.name).slice(0,w-11);r+=nm.padEnd(w-10)+amt+"\n";});
+  r+="-".repeat(w)+"\n";
+  const line=(k,v)=>k.padEnd(w-12)+String(v).padStart(12)+"\n";
+  r+=line("Subtotal",peso(s.sub));
+  if(s.disc)r+=line(s.discType==="SCPWD"?"SC/PWD Disc":"Discount","-"+peso(s.disc));
+  r+=line("VAT",peso(s.vat))+line("TOTAL",peso(s.total))+line(s.pay+" tendered",peso(s.tender))+line("Change",peso(s.change));
+  r+="-".repeat(w)+"\n"+ctr(st.receiptFooter)+"\n"+ctr("NEXBAKE by NEXARCH");
+  return r;
+}
+function showReceipt(s){
+  const m=modal(`<div class="spread"><h3>Receipt ${esc(s.or)}</h3><span class="badge ok">Paid · ${esc(s.pay)}</span></div>
+    <div class="receipt" style="margin:12px 0">${esc(receiptText(s))}</div>
+    <div class="row">
+      <button class="btn" id="rprint" style="flex:1">🖨 Print</button>
+      <button class="btn" id="rsms" style="flex:1">💬 SMS</button>
+      <button class="btn" id="rwa" style="flex:1">WhatsApp</button>
+      <button class="btn" id="rvb" style="flex:1">Viber</button>
+    </div>
+    <button class="btn primary" style="width:100%;margin-top:8px" onclick="this.closest('.modalback').remove()">Done</button>`);
+  const txt=receiptText(s);
+  m.querySelector("#rprint").onclick=()=>{const w=window.open("","_blank");w.document.write("<pre style='font:12px monospace'>"+esc(txt)+"</pre>");w.print();};
+  m.querySelector("#rsms").onclick=async()=>{const c=D.customers.find(x=>x.id===s.customer);const to=c?.phone||prompt("Mobile number:");if(!to)return;const r=await sendNotification({channel:"sms",to,message:`${D.settings.shopName} ${s.or}: ${peso(s.total)} paid via ${s.pay}. Salamat!`});toast("SMS "+r.status,r.status==="sent"?"ok":"warn");};
+  m.querySelector("#rwa").onclick=()=>{const c=D.customers.find(x=>x.id===s.customer);sendNotification({channel:"whatsapp",to:c?.phone||prompt("WhatsApp number:"),message:txt});};
+  m.querySelector("#rvb").onclick=()=>sendNotification({channel:"viber",message:txt});
+}
+/* ===== SCANNER (camera BarcodeDetector / keyboard wedge / NFC RFID) ===== */
+let scanStream=null;
+function openScanner(onCode){
+  const m=modal(`<h3 style="margin-bottom:8px">Scanner</h3>
+    <video id="scanvideo" autoplay playsinline muted></video>
+    <div class="muted" style="margin:8px 0" id="scanstat">Starting camera…</div>
+    <label>Handheld / keyboard-wedge input</label>
+    <input id="wedge" placeholder="Focus here, then trigger scanner" autocomplete="off">
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="nfcbtn" style="flex:1">📶 NFC / RFID tap</button>
+      <button class="btn danger" id="scanclose" style="flex:1">Close</button>
+    </div>`);
+  const stat=t=>{const e=m.querySelector("#scanstat");if(e)e.textContent=t;};
+  const stop=()=>{if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}m.remove();};
+  m.querySelector("#scanclose").onclick=stop;
+  m.querySelector("#wedge").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value.trim();if(v){onCode(v);e.target.value="";}}};
+  m.querySelector("#nfcbtn").onclick=async()=>{
+    if(!("NDEFReader"in window)){stat("Web NFC not supported on this device/browser.");return;}
+    try{const r=new NDEFReader();await r.scan();stat("Tap an NFC/RFID tag…");
+      r.onreading=ev=>{let v=ev.serialNumber||"";for(const rec of ev.message.records){try{v=new TextDecoder().decode(rec.data);}catch(e){}}if(v)onCode(v.trim());};
+    }catch(e){stat("NFC error: "+e.message);}
+  };
+  (async()=>{
+    try{
+      scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+      m.querySelector("#scanvideo").srcObject=scanStream;
+      if(!("BarcodeDetector"in window)){stat("Camera on. BarcodeDetector unsupported — use wedge input below.");return;}
+      const det=new BarcodeDetector({formats:["ean_13","ean_8","code_128","code_39","qr_code","upc_a","upc_e"]});
+      stat("Point camera at a barcode…");
+      let last="",lastT=0;
+      const loop=async()=>{
+        if(!scanStream)return;
+        try{const codes=await det.detect(m.querySelector("#scanvideo"));
+          if(codes.length){const v=codes[0].rawValue;const now=Date.now();
+            if(v!==last||now-lastT>2500){last=v;lastT=now;navigator.vibrate&&navigator.vibrate(60);onCode(v);stat("✓ "+v);}}
+        }catch(e){}
+        requestAnimationFrame(loop);
+      };loop();
+    }catch(e){stat("Camera unavailable ("+e.message+"). Use wedge input.");}
+  })();
+  return{close:stop};
+}
+Views.scan=host=>{
+  host.innerHTML=`<div class="viewtitle">Scan Station</div><div class="viewsub">Barcode & RFID lookup, quick stock actions</div>
+  <div class="grid g3">
+    <button class="card" id="s-lookup" style="text-align:left;cursor:pointer"><div style="font-size:26px">🔎</div><b>Lookup item</b><div class="muted">Identify a product & show stock, price, lots</div></button>
+    <button class="card" id="s-receive" style="text-align:left;cursor:pointer"><div style="font-size:26px">📥</div><b>Receive stock</b><div class="muted">Scan to add quantity into a lot</div></button>
+    <button class="card" id="s-count" style="text-align:left;cursor:pointer"><div style="font-size:26px">🧮</div><b>Stock count</b><div class="muted">Scan to set counted quantity</div></button>
+  </div>
+  <div class="card" style="margin-top:12px"><h3 style="font-size:14px;margin-bottom:6px">Assign barcodes / RFID</h3>
+    <div class="muted">Open a product in <b>Products</b> and use “Assign code” to bind a scanned barcode or RFID UID. Camera scanning uses the phone's BarcodeDetector; handheld scanners work as keyboard wedges; RFID via Web NFC (Android Chrome) or USB/Bluetooth readers in wedge mode.</div></div>`;
+  const find=code=>D.products.find(p=>String(p.barcode)===code||String(p.rfid||"")===code);
+  $("#s-lookup").onclick=()=>openScanner(code=>{const p=find(code);
+    if(!p){toast("Unknown code "+code,"warn");return;}
+    const lots=D.lots.filter(l=>l.productId===p.id&&l.qty>0);
+    modal(`<h3>${esc(p.name)}</h3><div class="muted" style="margin-bottom:8px">${esc(p.cat)} · code ${esc(code)}</div>
+      <div class="grid g3"><div class="card"><div class="kpi"><div class="l">Price</div><div class="v">${peso(p.price)}</div></div></div>
+      <div class="card"><div class="kpi"><div class="l">Stock</div><div class="v">${p.stock}</div></div></div>
+      <div class="card"><div class="kpi"><div class="l">Lots</div><div class="v">${lots.length}</div></div></div></div>
+      ${lots.map(l=>`<div class="muted" style="margin-top:8px">Lot ${esc(l.lotNo)} — ${l.qty} pcs, exp ${l.exp}</div>`).join("")}
+      <button class="btn primary" style="width:100%;margin-top:12px" onclick="this.closest('.modalback').remove()">Close</button>`);});
+  $("#s-receive").onclick=()=>openScanner(code=>{const p=find(code);if(!p){toast("Unknown code","warn");return;}
+    const q=+prompt(`Receive qty for ${p.name}:`,"10")||0;if(q<=0)return;
+    p.stock+=q;const lot={id:uid("LT"),productId:p.id,lotNo:p.name.slice(0,2).toUpperCase()+"-"+todayStr().replace(/-/g,"").slice(4),qty:q,mfg:todayStr(),exp:prompt("Expiry (YYYY-MM-DD):",todayStr())||todayStr()};
+    D.lots.push(lot);D.adjustments.push({id:uid("AJ"),ts:new Date().toISOString(),item:p.name,qty:+q,reason:"Receive (scan)",by:D.session.name});
+    DB.save();queueSync("Lots","append",lot);toast(`+${q} ${p.name}`,"ok");});
+  $("#s-count").onclick=()=>openScanner(code=>{const p=find(code);if(!p){toast("Unknown code","warn");return;}
+    const q=prompt(`Counted qty for ${p.name} (system: ${p.stock}):`,p.stock);if(q===null)return;
+    const diff=+q-p.stock;p.stock=+q;
+    D.adjustments.push({id:uid("AJ"),ts:new Date().toISOString(),item:p.name,qty:diff,reason:"Physical count",by:D.session.name});
+    DB.save();toast(`${p.name} set to ${q} (${diff>=0?"+":""}${diff})`,"ok");});
+};
+
+/* ===== PRODUCTS ===== */
+Views.products=host=>{
+  const render=q=>{
+    const rows=D.products.filter(p=>!q||p.name.toLowerCase().includes(q));
+    host.innerHTML=`<div class="spread"><div><div class="viewtitle">Products</div><div class="viewsub">${D.products.length} SKUs · pricing, barcodes, categories</div></div>
+      <button class="btn primary" id="addp">+ Product</button></div>
+      <div class="searchbox" style="margin-bottom:10px">${IC.search}<input id="pq" placeholder="Search products…"></div>
+      <div class="tablewrap"><table><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Cost</th><th>Stock</th><th>Barcode</th><th></th></tr></thead>
+      <tbody>${rows.map(p=>`<tr>
+        <td><b>${p.emoji||""} ${esc(p.name)}</b>${p.active?"":' <span class="badge bad">inactive</span>'}</td>
+        <td>${esc(p.cat)}</td><td class="mono">${peso(p.price)}</td><td class="mono muted">${peso(p.cost)}</td>
+        <td>${p.stock>900?"∞":`<span class="${p.stock<=D.settings.lowStockThreshold?"down":""}">${p.stock}</span>`}</td>
+        <td class="mono muted">${esc(p.barcode||"—")}</td>
+        <td><button class="btn sm" data-e="${p.id}">Edit</button></td></tr>`).join("")}</tbody></table></div>`;
+    $("#pq").oninput=e=>render(e.target.value.toLowerCase());
+    $("#addp").onclick=()=>editProduct(null);
+    $$("[data-e]").forEach(b=>b.onclick=()=>editProduct(b.dataset.e));
+  };
+  const editProduct=id=>{
+    const p=id?D.products.find(x=>x.id===id):{id:uid("PR"),name:"",cat:D.categories[0],price:0,cost:0,emoji:"🍞",stock:0,barcode:"",rfid:"",active:true};
+    const m=modal(`<h3>${id?"Edit":"New"} product</h3>
+      <label>Name</label><input id="f-name" value="${esc(p.name)}">
+      <div class="row"><div style="flex:1"><label>Category</label><select id="f-cat">${D.categories.map(c=>`<option ${c===p.cat?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
+      <div style="width:80px"><label>Emoji</label><input id="f-emoji" value="${esc(p.emoji)}"></div></div>
+      <div class="row"><div style="flex:1"><label>Selling price</label><input id="f-price" type="number" inputmode="decimal" value="${p.price}"></div>
+      <div style="flex:1"><label>Unit cost</label><input id="f-cost" type="number" inputmode="decimal" value="${p.cost}"></div>
+      <div style="flex:1"><label>Stock</label><input id="f-stock" type="number" value="${p.stock}"></div></div>
+      <label>Barcode</label><div class="pill-input"><input id="f-bc" value="${esc(p.barcode||"")}" class="mono"><button class="btn" id="bcscan">Scan</button></div>
+      <label>RFID UID</label><div class="pill-input"><input id="f-rf" value="${esc(p.rfid||"")}" class="mono"><button class="btn" id="rfscan">Tap</button></div>
+      <svg id="bcprev" style="width:100%;height:64px;background:#fff;border-radius:8px;margin-top:8px"></svg>
+      <div class="row" style="margin-top:8px"><label style="margin:0;display:flex;align-items:center;gap:8px;text-transform:none;font-size:13px"><input type="checkbox" id="f-active" style="width:auto;min-height:0" ${p.active?"checked":""}> Active in POS</label></div>
+      <div class="row" style="margin-top:14px">
+        ${id?'<button class="btn danger" id="delp">Delete</button>':""}
+        <button class="btn primary" id="savep" style="flex:1">Save product</button></div>`);
+    const prev=()=>{try{JsBarcode(m.querySelector("#bcprev"),m.querySelector("#f-bc").value||"0000",{format:"CODE128",height:36,displayValue:true,fontSize:11});}catch(e){}};prev();
+    m.querySelector("#f-bc").oninput=prev;
+    m.querySelector("#bcscan").onclick=()=>openScanner(c=>{m.querySelector("#f-bc").value=c;prev();toast("Barcode captured","ok");});
+    m.querySelector("#rfscan").onclick=()=>openScanner(c=>{m.querySelector("#f-rf").value=c;toast("RFID captured","ok");});
+    m.querySelector("#savep").onclick=()=>{
+      Object.assign(p,{name:m.querySelector("#f-name").value.trim(),cat:m.querySelector("#f-cat").value,emoji:m.querySelector("#f-emoji").value,
+        price:+m.querySelector("#f-price").value||0,cost:+m.querySelector("#f-cost").value||0,stock:+m.querySelector("#f-stock").value||0,
+        barcode:m.querySelector("#f-bc").value.trim(),rfid:m.querySelector("#f-rf").value.trim(),active:m.querySelector("#f-active").checked});
+      if(!p.name){toast("Name required","warn");return;}
+      if(!id)D.products.push(p);
+      DB.save();queueSync("Products",id?"upsert":"append",p);m.remove();render("");toast("Product saved","ok");};
+    const del=m.querySelector("#delp");if(del)del.onclick=()=>{if(confirm("Delete "+p.name+"?")){D.products=D.products.filter(x=>x.id!==id);DB.save();m.remove();render("");}};
+  };
+  render("");
+};
+
+/* ===== INVENTORY ===== */
+Views.inventory=host=>{
+  let tab="materials";
+  const render=()=>{
+    const exp=CYRA.expiryAlerts();
+    host.innerHTML=`<div class="viewtitle">Inventory</div><div class="viewsub">Raw materials, finished lots (FEFO), adjustments</div>
+    <div class="chiprow" style="margin-bottom:12px">
+      ${["materials","lots","adjustments"].map(t=>`<button class="catchip ${tab===t?"active":""}" data-t="${t}">${t==="materials"?"Raw Materials":t==="lots"?"Finished Lots":"Adjustment Log"}</button>`).join("")}
+    </div><div id="invbody"></div>`;
+    $$("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();});
+    const body=$("#invbody");
+    if(tab==="materials"){
+      body.innerHTML=`<div class="spread" style="margin-bottom:10px"><span class="muted">${D.materials.length} materials · ${D.materials.filter(m=>m.stock<=m.reorder).length} at/below reorder</span>
+        <button class="btn primary sm" id="addm">+ Material</button></div>
+        <div class="tablewrap"><table><thead><tr><th>Material</th><th>Stock</th><th>Reorder pt</th><th>Unit cost</th><th>Supplier</th><th></th></tr></thead><tbody>
+        ${D.materials.map(mt=>`<tr><td><b>${esc(mt.name)}</b></td>
+          <td class="mono ${mt.stock<=mt.reorder?"down":""}">${mt.stock} ${esc(mt.unit)}</td>
+          <td class="mono muted">${mt.reorder} ${esc(mt.unit)}</td><td class="mono">${peso(mt.cost)}</td>
+          <td class="muted">${esc(mt.supplier||"—")}</td>
+          <td><button class="btn sm" data-adj="${mt.id}">±</button> <button class="btn sm" data-em="${mt.id}">Edit</button></td></tr>`).join("")}</tbody></table></div>`;
+      $("#addm").onclick=()=>editMat(null);
+      $$("[data-em]").forEach(b=>b.onclick=()=>editMat(b.dataset.em));
+      $$("[data-adj]").forEach(b=>b.onclick=()=>{const mt=D.materials.find(x=>x.id===b.dataset.adj);
+        const v=prompt(`Adjust ${mt.name} (current ${mt.stock}${mt.unit}). Enter +/− amount:`,"+5");if(v===null)return;
+        const d=+v||0;mt.stock=Math.max(0,+(mt.stock+d).toFixed(2));
+        D.adjustments.push({id:uid("AJ"),ts:new Date().toISOString(),item:mt.name,qty:d,reason:prompt("Reason:","Delivery")||"Manual",by:D.session.name});
+        DB.save();render();});
+    }else if(tab==="lots"){
+      body.innerHTML=`${exp.length?`<div class="card" style="border-color:rgba(255,176,32,.5);margin-bottom:10px"><b style="color:var(--warn)">⚠️ ${exp.length} lot(s) expiring within ${D.settings.expiryWarnDays} days</b><div class="muted">FEFO is enforced at POS — oldest expiry sells first. Consider a markdown or donation run.</div></div>`:""}
+      <div class="tablewrap"><table><thead><tr><th>Product</th><th>Lot</th><th>Qty</th><th>Mfg</th><th>Expiry</th><th>Status</th></tr></thead><tbody>
+      ${D.lots.filter(l=>l.qty>0).sort((a,b)=>a.exp.localeCompare(b.exp)).map(l=>{const p=D.products.find(x=>x.id===l.productId);
+        const days=Math.ceil((new Date(l.exp)-new Date())/864e5);
+        return`<tr><td><b>${esc(p?.name||"?")}</b></td><td class="mono">${esc(l.lotNo)}</td><td class="mono">${l.qty}</td>
+        <td class="muted">${l.mfg}</td><td class="mono">${l.exp}</td>
+        <td><span class="badge ${days<=0?"bad":days<=D.settings.expiryWarnDays?"warn":"ok"}">${days<=0?"expired":days+"d left"}</span></td></tr>`;}).join("")||"<tr><td colspan=6 class='muted'>No active lots. Receive stock via Scan → Receive.</td></tr>"}</tbody></table></div>`;
+    }else{
+      body.innerHTML=`<div class="tablewrap"><table><thead><tr><th>When</th><th>Item</th><th>Qty</th><th>Reason</th><th>By</th></tr></thead><tbody>
+      ${D.adjustments.slice().reverse().slice(0,60).map(a=>`<tr><td class="muted">${fmtDT(a.ts)}</td><td>${esc(a.item)}</td>
+      <td class="mono ${a.qty<0?"down":"up"}">${a.qty>0?"+":""}${a.qty}</td><td>${esc(a.reason)}</td><td class="muted">${esc(a.by)}</td></tr>`).join("")||"<tr><td colspan=5 class='muted'>No adjustments yet.</td></tr>"}</tbody></table></div>`;
+    }
+  };
+  const editMat=id=>{
+    const mt=id?D.materials.find(x=>x.id===id):{id:uid("MT"),name:"",unit:"kg",stock:0,reorder:0,cost:0,supplier:""};
+    const m=modal(`<h3>${id?"Edit":"New"} material</h3>
+      <label>Name</label><input id="m-name" value="${esc(mt.name)}">
+      <div class="row"><div style="flex:1"><label>Unit</label><input id="m-unit" value="${esc(mt.unit)}"></div>
+      <div style="flex:1"><label>Stock</label><input id="m-stock" type="number" value="${mt.stock}"></div>
+      <div style="flex:1"><label>Reorder pt</label><input id="m-re" type="number" value="${mt.reorder}"></div></div>
+      <div class="row"><div style="flex:1"><label>Unit cost</label><input id="m-cost" type="number" value="${mt.cost}"></div>
+      <div style="flex:1"><label>Supplier</label><input id="m-sup" value="${esc(mt.supplier||"")}"></div></div>
+      <button class="btn primary" style="width:100%;margin-top:14px" id="savem">Save material</button>`);
+    m.querySelector("#savem").onclick=()=>{Object.assign(mt,{name:m.querySelector("#m-name").value.trim(),unit:m.querySelector("#m-unit").value,
+      stock:+m.querySelector("#m-stock").value||0,reorder:+m.querySelector("#m-re").value||0,cost:+m.querySelector("#m-cost").value||0,supplier:m.querySelector("#m-sup").value});
+      if(!mt.name){toast("Name required","warn");return;}
+      if(!id)D.materials.push(mt);DB.save();queueSync("Materials","upsert",mt);m.remove();render();};
+  };
+  render();
+};
+
+/* ===== PRODUCTION (recipes & batches) ===== */
+Views.production=host=>{
+  const render=()=>{
+    host.innerHTML=`<div class="spread"><div><div class="viewtitle">Production</div><div class="viewsub">Recipes (BOM), batch runs with auto ingredient deduction</div></div>
+      <button class="btn primary" id="addr">+ Recipe</button></div>
+    <div class="grid g2">${D.recipes.map(r=>{const p=D.products.find(x=>x.id===r.productId);
+      const canMake=Math.floor(Math.min(...r.items.map(it=>{const mt=D.materials.find(m=>m.id===it.mid);return mt?mt.stock/it.qty:0;})));
+      return`<div class="card"><div class="spread"><b>${esc(r.name)}</b><span class="badge cyan">yields ${r.yieldQty} ${esc(p?.name||"")}</span></div>
+      <div class="muted" style="margin:6px 0 10px">${r.items.map(it=>{const mt=D.materials.find(m=>m.id===it.mid);return esc(mt?.name||"?")+" "+it.qty+(mt?.unit||"");}).join(" · ")}</div>
+      <div class="spread"><span class="muted">Material for <b class="${canMake<1?"down":"up"}">${canMake}</b> batch(es)</span>
+      <div class="row"><button class="btn sm" data-er="${r.id}">Edit</button><button class="btn sm yellow" data-run="${r.id}" ${canMake<1?"disabled":""}>▶ Run batch</button></div></div></div>`;}).join("")||'<div class="muted">No recipes yet — add one to start tracking BOM costs.</div>'}</div>
+    <h3 style="font-size:15px;margin:18px 0 8px">Batch history</h3>
+    <div class="tablewrap"><table><thead><tr><th>Batch</th><th>When</th><th>Recipe</th><th>Yield</th><th>Lot / Expiry</th><th>By</th></tr></thead><tbody>
+    ${D.productions.slice().reverse().slice(0,30).map(b=>`<tr><td class="mono">${esc(b.no)}</td><td class="muted">${fmtDT(b.ts)}</td>
+    <td>${esc(b.recipe)}</td><td class="mono">+${b.yield}</td><td class="mono muted">${esc(b.lotNo)} · ${b.exp}</td><td class="muted">${esc(b.by)}</td></tr>`).join("")||"<tr><td colspan=6 class='muted'>No batches run yet.</td></tr>"}</tbody></table></div>`;
+    $("#addr").onclick=()=>editRecipe(null);
+    $$("[data-er]").forEach(b=>b.onclick=()=>editRecipe(b.dataset.er));
+    $$("[data-run]").forEach(b=>b.onclick=()=>runBatch(b.dataset.run));
+  };
+  const editRecipe=id=>{
+    const r=id?D.recipes.find(x=>x.id===id):{id:uid("RC"),productId:D.products[0]?.id,name:"",yieldQty:12,items:[]};
+    const m=modal(`<h3>${id?"Edit":"New"} recipe</h3>
+      <label>Recipe name</label><input id="r-name" value="${esc(r.name)}">
+      <div class="row"><div style="flex:1"><label>Output product</label><select id="r-prod">${D.products.map(p=>`<option value="${p.id}" ${p.id===r.productId?"selected":""}>${esc(p.name)}</option>`).join("")}</select></div>
+      <div style="width:110px"><label>Yield qty</label><input id="r-yield" type="number" value="${r.yieldQty}"></div></div>
+      <label>Ingredients</label><div id="r-items"></div>
+      <button class="btn sm" id="r-add" style="margin-top:6px">+ Ingredient</button>
+      <button class="btn primary" style="width:100%;margin-top:14px" id="saver">Save recipe</button>`);
+    const draw=()=>{m.querySelector("#r-items").innerHTML=r.items.map((it,i)=>`<div class="row" style="margin-bottom:6px">
+      <select data-mi="${i}" style="flex:2">${D.materials.map(mt=>`<option value="${mt.id}" ${mt.id===it.mid?"selected":""}>${esc(mt.name)} (${mt.unit})</option>`).join("")}</select>
+      <input data-mq="${i}" type="number" step="0.01" value="${it.qty}" style="flex:1">
+      <button class="btn sm danger" data-mx="${i}">✕</button></div>`).join("");
+      m.querySelectorAll("[data-mi]").forEach(s=>s.onchange=e=>r.items[+s.dataset.mi].mid=e.target.value);
+      m.querySelectorAll("[data-mq]").forEach(s=>s.oninput=e=>r.items[+s.dataset.mq].qty=+e.target.value||0);
+      m.querySelectorAll("[data-mx]").forEach(s=>s.onclick=()=>{r.items.splice(+s.dataset.mx,1);draw();});};
+    draw();
+    m.querySelector("#r-add").onclick=()=>{r.items.push({mid:D.materials[0]?.id,qty:1});draw();};
+    m.querySelector("#saver").onclick=()=>{r.name=m.querySelector("#r-name").value.trim();r.productId=m.querySelector("#r-prod").value;r.yieldQty=+m.querySelector("#r-yield").value||1;
+      if(!r.name||!r.items.length){toast("Name and at least one ingredient required","warn");return;}
+      if(!id)D.recipes.push(r);DB.save();m.remove();render();toast("Recipe saved","ok");};
+  };
+  const runBatch=id=>{
+    const r=D.recipes.find(x=>x.id===id),p=D.products.find(x=>x.id===r.productId);
+    const batches=+prompt("How many batches of "+r.name+"?","1")||0;if(batches<1)return;
+    for(const it of r.items){const mt=D.materials.find(m=>m.id===it.mid);
+      if(!mt||mt.stock<it.qty*batches){toast("Insufficient "+(mt?.name||"material"),"warn");return;}}
+    r.items.forEach(it=>{const mt=D.materials.find(m=>m.id===it.mid);mt.stock=+(mt.stock-it.qty*batches).toFixed(2);});
+    const yieldQty=r.yieldQty*batches;p.stock+=yieldQty;
+    const d=new Date();d.setDate(d.getDate()+ (p.cat==="Pasalubong"?21:p.cat==="Cakes"?3:2));
+    const lot={id:uid("LT"),productId:p.id,lotNo:p.name.slice(0,2).toUpperCase()+"-"+Date.now().toString(36).slice(-4).toUpperCase(),qty:yieldQty,mfg:todayStr(),exp:d.toISOString().slice(0,10)};
+    D.lots.push(lot);
+    const rec={id:uid("PB"),no:"PB-"+(D.counters.prod++),ts:new Date().toISOString(),recipe:r.name,yield:yieldQty,lotNo:lot.lotNo,exp:lot.exp,by:D.session.name};
+    D.productions.push(rec);DB.save();queueSync("Productions","append",rec);
+    toast(`Batch complete: +${yieldQty} ${p.name} (lot ${lot.lotNo})`,"ok");render();
+  };
+  render();
+};
+/* ===== ORDERS (custom cakes / advance) ===== */
+const ORDER_FLOW=["Inquiry","Confirmed","In Production","Ready","Released","Cancelled"];
+Views.orders=host=>{
+  const render=()=>{
+    host.innerHTML=`<div class="spread"><div><div class="viewtitle">Custom Orders</div><div class="viewsub">Cakes, bulk & advance orders pipeline</div></div>
+      <button class="btn primary" id="addo">+ Order</button></div>
+    <div class="grid g2">${D.orders.slice().reverse().map(o=>`
+      <div class="card"><div class="spread"><b>${esc(o.no)} · ${esc(o.customer)}</b>
+        <span class="badge ${o.status==="Ready"?"ok":o.status==="Cancelled"?"bad":o.status==="Released"?"":"cyan"}">${esc(o.status)}</span></div>
+      <div style="font-size:13.5px;margin:6px 0">${esc(o.item)}</div>
+      <div class="muted">Due ${o.due} · ${peso(o.amount)} (paid ${peso(o.deposit)}, bal <b>${peso(o.amount-o.deposit)}</b>)</div>
+      ${o.notes?`<div class="muted" style="font-style:italic;margin-top:4px">“${esc(o.notes)}”</div>`:""}
+      <div class="row" style="margin-top:10px">
+        ${o.status!=="Released"&&o.status!=="Cancelled"?`<button class="btn sm yellow" data-adv="${o.id}">→ ${esc(ORDER_FLOW[Math.min(ORDER_FLOW.indexOf(o.status)+1,4)])}</button>`:""}
+        <button class="btn sm" data-not="${o.id}">🔔 Notify</button>
+        <button class="btn sm" data-eo="${o.id}">Edit</button></div></div>`).join("")||'<div class="muted">No orders yet.</div>'}</div>`;
+    $("#addo").onclick=()=>editOrder(null);
+    $$("[data-eo]").forEach(b=>b.onclick=()=>editOrder(b.dataset.eo));
+    $$("[data-adv]").forEach(b=>b.onclick=()=>{const o=D.orders.find(x=>x.id===b.dataset.adv);
+      o.status=ORDER_FLOW[Math.min(ORDER_FLOW.indexOf(o.status)+1,4)];DB.save();queueSync("Orders","upsert",o);render();
+      if(o.status==="Ready")notifyOrder(o,"ready");});
+    $$("[data-not]").forEach(b=>b.onclick=()=>{const o=D.orders.find(x=>x.id===b.dataset.not);notifyOrder(o);});
+  };
+  const notifyOrder=(o,auto)=>{
+    const msg=`${D.settings.shopName}: Hi ${o.customer}! Your order ${o.no} (${o.item}) is ${o.status.toUpperCase()}. `+
+      (o.status==="Ready"?`You may pick it up — balance due ${peso(o.amount-o.deposit)}. Salamat!`:`Due date: ${o.due}.`);
+    const m=modal(`<h3>Notify ${esc(o.customer)}</h3><div class="muted" style="margin-bottom:8px">${esc(o.phone||"no phone on file")}</div>
+      <textarea id="nmsg" rows="4">${esc(msg)}</textarea>
+      <div class="grid g2" style="margin-top:10px">
+        <button class="btn" id="n-sms">💬 SMS</button><button class="btn" id="n-wa">🟢 WhatsApp</button>
+        <button class="btn" id="n-vb">🟣 Viber</button><button class="btn" id="n-ms">🔵 Messenger</button>
+        <button class="btn" id="n-em" style="grid-column:1/-1">✉️ Email</button></div>`);
+    const send=async ch=>{const message=m.querySelector("#nmsg").value;
+      const to=ch==="email"?prompt("Email address:"):ch==="messenger"?prompt("Messenger username/page:"):o.phone||prompt("Number:");
+      if(to===null)return;const r=await sendNotification({channel:ch,to,subject:`Order ${o.no} — ${o.status}`,message});
+      toast(ch+" "+r.status,r.status.startsWith("fail")?"bad":"ok");if(!r.status.startsWith("fail"))m.remove();};
+    m.querySelector("#n-sms").onclick=()=>send("sms");m.querySelector("#n-wa").onclick=()=>send("whatsapp");
+    m.querySelector("#n-vb").onclick=()=>send("viber");m.querySelector("#n-ms").onclick=()=>send("messenger");
+    m.querySelector("#n-em").onclick=()=>send("email");
+    void auto;
+  };
+  const editOrder=id=>{
+    const o=id?D.orders.find(x=>x.id===id):{id:uid("OD"),no:"ORD-"+(D.counters.ord),customer:"",phone:"",item:"",due:todayStr(),amount:0,deposit:0,status:"Inquiry",notes:""};
+    const m=modal(`<h3>${id?"Edit "+esc(o.no):"New order"}</h3>
+      <label>Customer</label><input id="o-c" value="${esc(o.customer)}">
+      <label>Phone</label><input id="o-p" inputmode="tel" value="${esc(o.phone)}">
+      <label>Item / description</label><textarea id="o-i" rows="2">${esc(o.item)}</textarea>
+      <div class="row"><div style="flex:1"><label>Due date</label><input id="o-d" type="date" value="${o.due}"></div>
+      <div style="flex:1"><label>Status</label><select id="o-s">${ORDER_FLOW.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select></div></div>
+      <div class="row"><div style="flex:1"><label>Amount</label><input id="o-a" type="number" value="${o.amount}"></div>
+      <div style="flex:1"><label>Deposit paid</label><input id="o-dep" type="number" value="${o.deposit}"></div></div>
+      <label>Notes</label><input id="o-n" value="${esc(o.notes)}">
+      <button class="btn primary" style="width:100%;margin-top:14px" id="saveo">Save order</button>`);
+    m.querySelector("#saveo").onclick=()=>{
+      Object.assign(o,{customer:m.querySelector("#o-c").value.trim(),phone:m.querySelector("#o-p").value.trim(),item:m.querySelector("#o-i").value.trim(),
+        due:m.querySelector("#o-d").value,status:m.querySelector("#o-s").value,amount:+m.querySelector("#o-a").value||0,deposit:+m.querySelector("#o-dep").value||0,notes:m.querySelector("#o-n").value});
+      if(!o.customer||!o.item){toast("Customer and item required","warn");return;}
+      if(!id){D.counters.ord++;D.orders.push(o);}
+      DB.save();queueSync("Orders","upsert",o);m.remove();render();toast("Order saved","ok");};
+  };
+  render();
+};
+
+/* ===== CUSTOMERS ===== */
+function editCustomer(id,after){
+  const c=id?D.customers.find(x=>x.id===id):{id:uid("CU"),name:"",phone:"",email:"",points:0,scpwd:false,scId:"",notes:""};
+  const m=modal(`<h3>${id?"Edit":"New"} customer</h3>
+    <label>Name</label><input id="c-n" value="${esc(c.name)}">
+    <div class="row"><div style="flex:1"><label>Mobile</label><input id="c-p" inputmode="tel" value="${esc(c.phone)}"></div>
+    <div style="flex:1"><label>Email</label><input id="c-e" type="email" value="${esc(c.email)}"></div></div>
+    <div class="row" style="margin-top:8px"><label style="margin:0;display:flex;align-items:center;gap:8px;text-transform:none;font-size:13px">
+      <input type="checkbox" id="c-sc" style="width:auto;min-height:0" ${c.scpwd?"checked":""}> Senior Citizen / PWD (RA 9994 / RA 10754)</label></div>
+    <label>SC/PWD ID No.</label><input id="c-scid" value="${esc(c.scId||"")}">
+    <label>Notes</label><input id="c-note" value="${esc(c.notes)}">
+    <button class="btn primary" style="width:100%;margin-top:14px" id="savec">Save customer</button>`);
+  m.querySelector("#savec").onclick=()=>{
+    Object.assign(c,{name:m.querySelector("#c-n").value.trim(),phone:m.querySelector("#c-p").value.trim(),email:m.querySelector("#c-e").value.trim(),
+      scpwd:m.querySelector("#c-sc").checked,scId:m.querySelector("#c-scid").value,notes:m.querySelector("#c-note").value});
+    if(!c.name){toast("Name required","warn");return;}
+    if(!id)D.customers.push(c);
+    DB.save();queueSync("Customers","upsert",c);m.remove();
+    if(after)after(c.id);if(currentView==="customers")nav("customers");toast("Customer saved","ok");};
+}
+Views.customers=host=>{
+  const render=q=>{
+    const rows=D.customers.filter(c=>!q||c.name.toLowerCase().includes(q)||c.phone.includes(q));
+    host.innerHTML=`<div class="spread"><div><div class="viewtitle">Customers</div><div class="viewsub">${D.customers.length} profiles · loyalty points at ₱50 = 1 pt</div></div>
+      <button class="btn primary" id="addc">+ Customer</button></div>
+      <div class="searchbox" style="margin-bottom:10px">${IC.search}<input id="cq2" placeholder="Search…"></div>
+      <div class="tablewrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>Points</th><th>Tags</th><th>Spend (30d)</th><th></th></tr></thead><tbody>
+      ${rows.map(c=>{const cut=Date.now()-30*864e5;
+        const sp=D.sales.filter(s=>!s.void&&s.customer===c.id&&new Date(s.ts)>cut).reduce((a,s)=>a+s.total,0);
+        return`<tr><td><b>${esc(c.name)}</b>${c.notes?`<div class="muted" style="font-size:11px">${esc(c.notes)}</div>`:""}</td>
+        <td class="mono muted">${esc(c.phone||"—")}</td><td class="mono">${c.points}</td>
+        <td>${c.scpwd?'<span class="badge warn">SC/PWD</span>':""}</td><td class="mono">${peso(sp)}</td>
+        <td><button class="btn sm" data-ec="${c.id}">Edit</button></td></tr>`;}).join("")}</tbody></table></div>`;
+    $("#cq2").oninput=e=>render(e.target.value.toLowerCase());
+    $("#addc").onclick=()=>editCustomer(null);
+    $$("[data-ec]").forEach(b=>b.onclick=()=>editCustomer(b.dataset.ec));
+  };
+  render("");
+};
+
+/* ===== SUPPLIERS & PURCHASING ===== */
+Views.suppliers=host=>{
+  const render=()=>{
+    host.innerHTML=`<div class="spread"><div><div class="viewtitle">Purchasing</div><div class="viewsub">Suppliers & purchase orders</div></div>
+      <div class="row"><button class="btn" id="adds">+ Supplier</button><button class="btn primary" id="addpo">+ Purchase Order</button></div></div>
+    <div class="grid g2" style="margin-bottom:14px">${D.suppliers.map(s=>`<div class="card"><div class="spread"><b>${esc(s.name)}</b><span class="badge">${esc(s.terms||"")}</span></div>
+      <div class="muted" style="margin-top:4px">${esc(s.contact||"")} · ${esc(s.phone||"")}<br>${esc(s.email||"")}</div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" data-es="${s.id}">Edit</button>
+      ${s.email?`<button class="btn sm" data-mail="${s.id}">✉️ Email PO</button>`:""}</div></div>`).join("")||'<div class="muted">No suppliers.</div>'}</div>
+    <h3 style="font-size:15px;margin-bottom:8px">Purchase orders</h3>
+    <div class="tablewrap"><table><thead><tr><th>PO</th><th>Date</th><th>Supplier</th><th>Items</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>
+    ${D.purchases.slice().reverse().map(po=>`<tr><td class="mono">${esc(po.no)}</td><td class="muted">${po.date}</td><td>${esc(po.supplier)}</td>
+      <td class="muted" style="max-width:220px">${esc(po.items)}</td><td class="mono">${peso(po.total)}</td>
+      <td><span class="badge ${po.status==="Received"?"ok":"cyan"}">${esc(po.status)}</span></td>
+      <td>${po.status!=="Received"?`<button class="btn sm yellow" data-rcv="${po.id}">Receive</button>`:""}</td></tr>`).join("")||"<tr><td colspan=7 class='muted'>No purchase orders.</td></tr>"}</tbody></table></div>`;
+    $("#adds").onclick=()=>editSup(null);
+    $$("[data-es]").forEach(b=>b.onclick=()=>editSup(b.dataset.es));
+    $$("[data-mail]").forEach(b=>b.onclick=()=>{const s=D.suppliers.find(x=>x.id===b.dataset.mail);
+      sendNotification({channel:"email",to:s.email,subject:"Purchase Order — "+D.settings.shopName,
+        message:`Hi ${s.contact||s.name},\n\nPlease see our purchase requirements. Kindly confirm pricing and delivery.\n\n— ${D.session.name}\n${D.settings.shopName}`})
+        .then(r=>toast("Email "+r.status,r.status==="sent"?"ok":"warn"));});
+    $("#addpo").onclick=()=>{
+      const m=modal(`<h3>New purchase order</h3>
+        <label>Supplier</label><select id="po-s">${D.suppliers.map(s=>`<option>${esc(s.name)}</option>`).join("")}</select>
+        <label>Items (free text)</label><textarea id="po-i" rows="3" placeholder="25kg All-purpose Flour&#10;10kg Butter"></textarea>
+        <label>Total amount</label><input id="po-t" type="number" inputmode="decimal">
+        <button class="btn primary" style="width:100%;margin-top:14px" id="savepo">Create PO</button>`);
+      m.querySelector("#savepo").onclick=()=>{
+        const po={id:uid("PO"),no:"PO-"+(D.counters.po++),date:todayStr(),supplier:m.querySelector("#po-s").value,
+          items:m.querySelector("#po-i").value.trim(),total:+m.querySelector("#po-t").value||0,status:"Ordered"};
+        if(!po.items){toast("List the items","warn");return;}
+        D.purchases.push(po);DB.save();queueSync("Purchases","append",po);m.remove();render();toast("PO created","ok");};
+    };
+    $$("[data-rcv]").forEach(b=>b.onclick=()=>{const po=D.purchases.find(x=>x.id===b.dataset.rcv);po.status="Received";
+      D.adjustments.push({id:uid("AJ"),ts:new Date().toISOString(),item:"PO "+po.no,qty:0,reason:"PO received — update material stocks in Inventory",by:D.session.name});
+      DB.save();render();toast(po.no+" marked received — update material quantities in Inventory","ok");});
+  };
+  const editSup=id=>{
+    const s=id?D.suppliers.find(x=>x.id===id):{id:uid("SU"),name:"",contact:"",phone:"",email:"",terms:"COD"};
+    const m=modal(`<h3>${id?"Edit":"New"} supplier</h3>
+      <label>Company</label><input id="s-n" value="${esc(s.name)}">
+      <label>Contact person</label><input id="s-c" value="${esc(s.contact)}">
+      <div class="row"><div style="flex:1"><label>Phone</label><input id="s-p" value="${esc(s.phone)}"></div>
+      <div style="flex:1"><label>Terms</label><input id="s-t" value="${esc(s.terms)}"></div></div>
+      <label>Email</label><input id="s-e" value="${esc(s.email)}">
+      <button class="btn primary" style="width:100%;margin-top:14px" id="saves">Save supplier</button>`);
+    m.querySelector("#saves").onclick=()=>{Object.assign(s,{name:m.querySelector("#s-n").value.trim(),contact:m.querySelector("#s-c").value,
+      phone:m.querySelector("#s-p").value,email:m.querySelector("#s-e").value,terms:m.querySelector("#s-t").value});
+      if(!s.name){toast("Company name required","warn");return;}
+      if(!id)D.suppliers.push(s);DB.save();m.remove();render();};
+  };
+  render();
+};
+/* ===== INCOMING DELIVERIES (HQ warehouse → this branch) ===== */
+Views.deliveries=host=>{
+  const render=()=>{
+    const mine=D.deliveries.sort((a,b)=>new Date(b.ts)-new Date(a.ts));
+    host.innerHTML=`<div class="spread"><div><div class="viewtitle">Incoming Deliveries</div>
+      <div class="viewsub">From HQ warehouse · branch ${esc(D.settings.branchId||"— set Branch ID in Settings")}</div></div>
+      <button class="btn primary" id="dl-fetch">⟳ Check HQ</button></div>
+      <div class="tablewrap" style="margin-top:8px"><table style="min-width:560px"><thead><tr><th>DO#</th><th>Items</th><th>Vehicle</th><th>Status</th><th></th></tr></thead><tbody>${
+      mine.map(d=>{let items=[];try{items=JSON.parse(d.items)||[];}catch(e){}
+        return`<tr><td class="mono small"><b>${esc(d.no)}</b><br><span class="faint">${new Date(d.ts).toLocaleDateString()}</span></td>
+        <td class="small">${items.map(i=>esc(i.name)+" ×"+i.qty+" "+esc(i.unit||"")).join("<br>")}</td>
+        <td class="small">${esc(d.vehicle||"")}<br><span class="faint">${esc(d.driver||"")}</span></td>
+        <td><span class="badge ${d.status==="Acknowledged"?"b-ok":"b-cy"}">${esc(d.status).toUpperCase()}</span>${
+          d.receivedBy?`<div class="small dim" style="margin-top:3px">✍ ${esc(d.receivedBy)}</div>`:""}</td>
+        <td>${d.status==="Dispatched"?`<button class="btn sm primary" data-ack="${esc(d.id)}">✍ Acknowledge</button>`:""}</td></tr>`;}).join("")||
+        '<tr><td colspan="5" class="muted">No deliveries yet — tap Check HQ to pull dispatched orders for this branch.</td></tr>'
+    }</tbody></table></div>
+    <div class="muted" style="margin-top:10px;font-size:12px">Acknowledging requires a Manager/Admin signature. Stock is added to this branch automatically and the signed receipt syncs to HQ.</div>`;
+    $("#dl-fetch").onclick=fetchDeliv;
+    $$("[data-ack]").forEach(b=>b.onclick=()=>ackDeliv(b.dataset.ack));
+  };
+  const fetchDeliv=async()=>{
+    if(!D.settings.scriptUrl||!D.settings.branchId){toast("Set endpoint URL + Branch ID in Settings first","warn");return;}
+    try{
+      const r=await fetch(D.settings.scriptUrl+"?action=pull&table=Deliveries");
+      const j=await r.json();if(!j.ok)throw new Error(j.error||"pull failed");
+      const mine=(j.rows||[]).filter(x=>String(x.branch)===String(D.settings.branchId));
+      mine.forEach(row=>{const ex=D.deliveries.find(x=>x.id===row.id);
+        if(ex){if(ex.status!=="Acknowledged")Object.assign(ex,row);}
+        else D.deliveries.push(row);});
+      DB.save();render();toast(mine.length+" delivery order(s) for this branch","ok");
+    }catch(e){toast("Cannot reach HQ: "+e.message+" — will retry when online","warn");}
+  };
+  const ackDeliv=id=>{
+    if(!["admin","manager"].includes(D.session.role)){toast("Manager/Admin must acknowledge","warn");return;}
+    const d=D.deliveries.find(x=>x.id===id);let items=[];try{items=JSON.parse(d.items)||[];}catch(e){}
+    const m=modal(`<h3>Acknowledge ${esc(d.no)}</h3>
+      <div class="small muted">Confirm items received in good order, then sign. This is the legal receipt synced to HQ.</div>
+      <div style="margin:10px 0">${items.map(i=>`<div class="advis" style="margin-bottom:6px">✔ ${esc(i.name)} × <b>${i.qty}</b> ${esc(i.unit||"")}</div>`).join("")}</div>
+      <label>Received by (${esc(D.session.name)}) — sign below</label>
+      <canvas id="sigpad" width="440" height="140" style="width:100%;background:#fff;border-radius:10px;touch-action:none"></canvas>
+      <div class="row" style="margin-top:10px"><button class="btn" id="sig-clr">Clear</button>
+      <button class="btn primary" id="sig-ok" style="flex:1">Confirm receipt & add to stock</button></div>`);
+    const cv=m.querySelector("#sigpad"),c=cv.getContext("2d");let drawing=false,drew=false;
+    c.strokeStyle="#0A1F44";c.lineWidth=2.4;c.lineCap="round";c.lineJoin="round";
+    const pos=e=>{const r=cv.getBoundingClientRect(),t=e.touches?e.touches[0]:e;
+      return{x:(t.clientX-r.left)*cv.width/r.width,y:(t.clientY-r.top)*cv.height/r.height};};
+    const start=e=>{drawing=true;drew=true;const p=pos(e);c.beginPath();c.moveTo(p.x,p.y);e.preventDefault();};
+    const move=e=>{if(!drawing)return;const p=pos(e);c.lineTo(p.x,p.y);c.stroke();e.preventDefault();};
+    const end=()=>drawing=false;
+    cv.addEventListener("mousedown",start);cv.addEventListener("mousemove",move);addEventListener("mouseup",end);
+    cv.addEventListener("touchstart",start,{passive:false});cv.addEventListener("touchmove",move,{passive:false});cv.addEventListener("touchend",end);
+    m.querySelector("#sig-clr").onclick=()=>{c.clearRect(0,0,cv.width,cv.height);drew=false;};
+    m.querySelector("#sig-ok").onclick=()=>{
+      if(!drew){toast("Signature required","warn");return;}
+      // receive items into branch stock
+      items.forEach(i=>{
+        if(i.type==="product"){
+          let p=D.products.find(x=>x.name===i.name);
+          if(!p){p={id:uid("PR"),name:i.name,cat:"Breads",price:Math.round((+i.cost||0)*1.6),cost:+i.cost||0,emoji:"🍞",stock:0,barcode:"",rfid:"",active:true};D.products.push(p);queueSync("Products","append",p);}
+          p.stock=+p.stock+ +i.qty;queueSync("Products","upsert",p);
+          const lot={id:uid("LT"),productId:p.id,lotNo:"HQ-"+d.no,qty:+i.qty,mfg:new Date().toISOString(),
+            exp:new Date(Date.now()+2*864e5).toISOString()};
+          D.lots.push(lot);queueSync("Lots","append",lot);
+        }else{
+          let mt=D.materials.find(x=>x.name===i.name);
+          if(!mt){mt={id:uid("MT"),name:i.name,unit:i.unit||"kg",stock:0,reorder:10,cost:+i.cost||0,supplier:"HQ Warehouse"};D.materials.push(mt);}
+          mt.stock=+mt.stock+ +i.qty;queueSync("Materials","upsert",mt);
+        }
+        D.adjustments.unshift({id:uid("AJ"),ts:new Date().toISOString(),item:i.name,qty:+i.qty,reason:"Delivery "+d.no,by:D.session.name});
+      });
+      Object.assign(d,{status:"Acknowledged",receivedBy:D.session.name,receivedTs:new Date().toISOString(),
+        ackSig:cv.toDataURL("image/png")});
+      DB.save();
+      // signed receipt syncs (with branch stamp) — queues offline, flushes on reconnect
+      queueSync("Deliveries","upsert",d);
+      m.remove();render();toast(d.no+" acknowledged & stocked · receipt synced","ok");
+    };
+  };
+  render();
+};
+
+/* ===== BI & REPORTS ===== */
+Views.cyra=host=>{
+  const h=CYRA.health(),cov=CYRA.cover(),crit=cov.filter(x=>x.cover!==null&&x.cover<4),
+    dead=CYRA.deadStock(),heat=CYRA.hourHeat(),peak=heat.indexOf(Math.max(...heat)),
+    anos=(()=>{const s=CYRA.dailySeries(14);return CYRA.anomalies(s.data,s.labels);})();
+  const gc=h.grade<="B"?"var(--ok)":h.grade==="C"?"var(--warn)":"var(--bad)";
+  host.innerHTML=`<div class="viewtitle">CYRA Intelligence</div>
+  <div class="viewsub">On-device AI/ML · learns from this branch's sales lines, stock, and lots</div>
+  <div class="grid g2" style="margin-bottom:12px">
+    <div class="card" style="display:flex;gap:16px;align-items:center">
+      <div style="font:700 44px 'Chakra Petch';color:${gc}">${h.grade}</div>
+      <div style="flex:1"><div class="cardtitle" style="margin-bottom:4px">Branch health · ${h.score}/100</div>
+        <div style="height:10px;background:var(--navy2);border-radius:6px;overflow:hidden"><div style="height:100%;width:${h.score}%;background:linear-gradient(90deg,${gc},var(--cyan))"></div></div>
+        ${h.drivers.length?`<div class="small muted" style="margin-top:6px">↳ ${esc(h.drivers.join(" · "))}</div>`:'<div class="small up" style="margin-top:6px">All systems nominal.</div>'}</div></div>
+    <div class="card"><div class="cardtitle">Peak trading hour (14d)</div>
+      <div style="font:700 26px 'Chakra Petch'" class="cy">${peak}:00 – ${peak+1}:00</div>
+      <div class="small muted">Schedule bake-out and counter staff ahead of this window. Quietest: ${heat.indexOf(Math.min(...heat.filter(v=>v>0)))}:00.</div></div>
+  </div>
+  <div class="grid g2" style="margin-bottom:12px">
+    <div class="card"><div class="cardtitle">Stockout ETAs — EWMA sell-rate</div>
+      <div class="tablewrap"><table style="min-width:400px"><thead><tr><th>Product</th><th>Stock</th><th>Sell/day</th><th>Cover</th></tr></thead><tbody>${
+      crit.slice(0,8).map(x=>`<tr><td><b>${esc(x.p.name)}</b></td><td class="mono">${x.p.stock}</td><td class="mono">${x.vel}</td>
+        <td><span class="badge ${x.cover<1.5?"b-bad":x.cover<3?"b-warn":"b-ok"}">${x.cover}d</span></td></tr>`).join("")||
+      '<tr><td colspan="4" class="muted">Nothing under 4 days of cover.</td></tr>'}</tbody></table></div></div>
+    <div class="card"><div class="cardtitle">Dead stock (no sales in 7d)</div>${
+      dead.length?dead.slice(0,6).map(p=>`<div class="advis"><div class="ic" style="background:rgba(255,176,32,.12)">🧊</div>
+        <div><b>${esc(p.name)}</b> — ${p.stock} on hand, zero movement. Consider bundle promo or markdown before expiry.</div></div>`).join(""):
+      '<div class="muted small">Every active product sold within the last week.</div>'}</div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><div class="cardtitle">Sales anomalies (14d, z>1.8)</div>${
+      anos.length?anos.map(a=>`<div class="advis"><div class="ic" style="background:rgba(${a.z>0?"43,213,118":"255,93,93"},.12)">${a.z>0?"📈":"📉"}</div>
+        <div>${esc(a.label)}: ${peso(a.v)} — ${Math.abs(a.z).toFixed(1)}σ ${a.z>0?"spike":"dip"}.</div></div>`).join(""):
+      '<div class="muted small">Steady fortnight — no significant deviations.</div>'}</div>
+    <div class="card"><div class="cardtitle">CYRA briefing</div>
+      <pre class="mono" style="white-space:pre-wrap;font-size:12px;background:var(--navy2);border:1px solid var(--line);border-radius:10px;padding:12px">${esc(CYRA.briefing())}</pre>
+      <div class="chiprow" style="margin-top:10px"><button class="chip" id="cb-copy">📋 Copy</button>
+      <button class="chip" id="cb-wa">WhatsApp</button></div></div>
+  </div>`;
+  $("#cb-copy").onclick=()=>navigator.clipboard?.writeText(CYRA.briefing()).then(()=>toast("Copied","ok"));
+  $("#cb-wa").onclick=()=>open("https://wa.me/?text="+encodeURIComponent(CYRA.briefing()));
+};
+
+Views.reports=host=>{
+  const days=n=>{const cut=Date.now()-n*864e5;return D.sales.filter(s=>!s.void&&new Date(s.ts)>cut);};
+  const s7=days(7),s30=days(30);
+  const sum=a=>a.reduce((x,s)=>x+s.total,0);
+  const byHour=Array(24).fill(0);s30.forEach(s=>byHour[new Date(s.ts).getHours()]+=s.total);
+  const byPay={};s30.forEach(s=>byPay[s.pay]=(byPay[s.pay]||0)+s.total);
+  const byCat={};s30.forEach(s=>s.lines.forEach(l=>{const p=D.products.find(x=>x.id===l.pid);const c=p?.cat||"Other";byCat[c]=(byCat[c]||0)+l.price*l.qty;}));
+  const ser=CYRA.dailySeries(30);
+  const anom=CYRA.anomalies(ser.data,ser.labels);
+  const fc=CYRA.holtForecast(ser.data,7);
+  const invValue=D.products.reduce((a,p)=>a+(p.stock>900?0:p.stock*p.cost),0)+D.materials.reduce((a,m)=>a+m.stock*m.cost,0);
+  const today=todayStr(),tSales=D.sales.filter(s=>!s.void&&s.ts.slice(0,10)===today);
+
+  host.innerHTML=`<div class="viewtitle">Business Intelligence</div><div class="viewsub">Sales analytics, forecasting, X/Z readings, exports</div>
+  <div class="grid g4" style="margin-bottom:12px">
+    <div class="card kpi"><div class="l">Revenue 7d</div><div class="v">${peso(sum(s7))}</div></div>
+    <div class="card kpi"><div class="l">Revenue 30d</div><div class="v">${peso(sum(s30))}</div></div>
+    <div class="card kpi"><div class="l">Avg basket 30d</div><div class="v">${peso(s30.length?sum(s30)/s30.length:0)}</div></div>
+    <div class="card kpi"><div class="l">Inventory value</div><div class="v">${peso(invValue)}</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3 style="font-size:14px">30-day revenue trend</h3><canvas class="chart" id="r-trend"></canvas>
+      ${anom.length?`<div class="muted" style="margin-top:6px">🤖 CYRA flagged ${anom.length} unusual day(s): ${anom.map(a=>a.label+" ("+(a.z>0?"spike":"dip")+")").join(", ")}</div>`:""}
+      <div class="muted" style="margin-top:4px">Next-7-day forecast total: <b style="color:var(--yellow)">${peso(fc.reduce((a,b)=>a+b,0))}</b></div></div>
+    <div class="card"><h3 style="font-size:14px">Hourly revenue heat (30d)</h3><canvas class="chart" id="r-hour"></canvas></div>
+    <div class="card"><h3 style="font-size:14px">Category mix (30d)</h3><canvas class="chart" id="r-cat"></canvas></div>
+    <div class="card"><h3 style="font-size:14px">Payment methods (30d)</h3><canvas class="chart" id="r-pay"></canvas></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="spread"><h3 style="font-size:14px">Cash-up · today (${tSales.length} txns, ${peso(sum(tSales))})</h3>
+    <div class="row"><button class="btn sm" id="xread">X-Reading</button><button class="btn sm yellow" id="zread">Z-Reading (close day)</button></div></div>
+    <div class="muted" style="margin-top:6px">X-Reading previews today's totals. Z-Reading locks the day, logs it, and can push to email/webhooks.</div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3 style="font-size:14px;margin-bottom:8px">Exports</h3>
+    <div class="row">
+      <button class="btn" id="xl-sales">📊 Sales → Excel</button>
+      <button class="btn" id="xl-inv">📦 Inventory → Excel</button>
+      <button class="btn" id="xl-all">💾 Full backup → Excel</button>
+      <button class="btn" id="csv-sales">CSV</button>
+    </div></div>`;
+
+  drawLineChart($("#r-trend"),ser.labels,[{data:ser.data,color:"#00B8D9",fill:"rgba(0,184,217,.12)"}]);
+  drawBarChart($("#r-hour"),byHour.map((_,h)=>h+":00"),byHour,"#E8A13D");
+  drawBarChart($("#r-cat"),Object.keys(byCat),Object.values(byCat),"#00B8D9");
+  drawBarChart($("#r-pay"),Object.keys(byPay),Object.values(byPay),"#FFD60A");
+
+  const readingText=(kind)=>{
+    const byP={};tSales.forEach(s=>byP[s.pay]=(byP[s.pay]||0)+s.total);
+    const disc=tSales.reduce((a,s)=>a+s.disc,0),vat=tSales.reduce((a,s)=>a+s.vat,0);
+    return `${kind} READING — ${D.settings.shopName}\n${new Date().toLocaleString("en-PH")}\nCashier: ${D.session.name}\n${"-".repeat(30)}\nTransactions : ${tSales.length}\nGross sales  : ${peso(sum(tSales)+disc)}\nDiscounts    : ${peso(disc)}\nNet sales    : ${peso(sum(tSales))}\nVAT          : ${peso(vat)}\n${Object.entries(byP).map(([k,v])=>k.padEnd(13)+": "+peso(v)).join("\n")}\n${"-".repeat(30)}\nOR range: ${tSales[0]?.or||"—"} to ${tSales.at(-1)?.or||"—"}`;
+  };
+  $("#xread").onclick=()=>modal(`<h3>X-Reading</h3><div class="receipt" style="margin:10px 0">${esc(readingText("X"))}</div><button class="btn primary" style="width:100%" onclick="this.closest('.modalback').remove()">Close</button>`);
+  $("#zread").onclick=()=>{
+    if(!confirm("Run Z-Reading and close the day?"))return;
+    const txt=readingText("Z");
+    const z={id:uid("ZR"),ts:new Date().toISOString(),text:txt,total:sum(tSales),txns:tSales.length,by:D.session.name};
+    D.zreadings.push(z);DB.save();queueSync("ZReadings","append",{id:z.id,ts:z.ts,total:z.total,txns:z.txns,by:z.by});
+    D.webhooks.filter(w=>(w.events||[]).includes("zreading")).forEach(w=>sendNotification({channel:"webhook",to:w.id,subject:"Z-Reading",message:txt}));
+    modal(`<h3>Z-Reading logged</h3><div class="receipt" style="margin:10px 0">${esc(txt)}</div>
+      <div class="row"><button class="btn" style="flex:1" id="z-em">✉️ Email to owner</button>
+      <button class="btn primary" style="flex:1" onclick="this.closest('.modalback').remove()">Done</button></div>`)
+      .querySelector("#z-em").onclick=async e=>{const to=prompt("Send Z-Reading to email:");if(!to)return;
+        const r=await sendNotification({channel:"email",to,subject:"Z-Reading — "+D.settings.shopName+" — "+todayStr(),message:txt});
+        toast("Email "+r.status,r.status==="sent"?"ok":"warn");e.target.closest(".modalback").remove();};
+  };
+
+  const toSheet=(rows)=>XLSX.utils.json_to_sheet(rows);
+  $("#xl-sales").onclick=()=>{const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,toSheet(D.sales.map(flattenSale)),"Sales");
+    XLSX.writeFile(wb,"NEXBAKE-Sales-"+todayStr()+".xlsx");};
+  $("#xl-inv").onclick=()=>{const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,toSheet(D.products.map(p=>({name:p.name,cat:p.cat,price:p.price,cost:p.cost,stock:p.stock,barcode:p.barcode}))),"Products");
+    XLSX.utils.book_append_sheet(wb,toSheet(D.materials),"Materials");
+    XLSX.utils.book_append_sheet(wb,toSheet(D.lots),"Lots");
+    XLSX.writeFile(wb,"NEXBAKE-Inventory-"+todayStr()+".xlsx");};
+  $("#xl-all").onclick=()=>{const wb=XLSX.utils.book_new();
+    const T={Sales:D.sales.map(flattenSale),Products:D.products,Materials:D.materials,Lots:D.lots,Customers:D.customers,Orders:D.orders,Suppliers:D.suppliers,Purchases:D.purchases,Productions:D.productions,Adjustments:D.adjustments};
+    Object.entries(T).forEach(([n,r])=>XLSX.utils.book_append_sheet(wb,toSheet(r.length?r:[{}]),n));
+    XLSX.writeFile(wb,"NEXBAKE-Backup-"+todayStr()+".xlsx");toast("Backup workbook downloaded","ok");};
+  $("#csv-sales").onclick=()=>{
+    const rows=D.sales.map(flattenSale);
+    const cols=Object.keys(rows[0]||{});
+    const csv=[cols.join(","),...rows.map(r=>cols.map(c=>`"${String(r[c]).replace(/"/g,'""')}"`).join(","))].join("\n");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="NEXBAKE-Sales.csv";a.click();};
+};
+
+/* ===== NOTIFICATIONS CENTER ===== */
+Views.notify=host=>{
+  host.innerHTML=`<div class="viewtitle">Notification Center</div><div class="viewsub">Email · SMS · Messenger · WhatsApp · Viber · Webhooks</div>
+  <div class="card" style="margin-bottom:12px"><h3 style="font-size:14px;margin-bottom:8px">Compose broadcast</h3>
+    <div class="row">
+      <select id="b-ch" style="flex:1"><option value="sms">SMS (via relay)</option><option value="email">Email (via relay)</option>
+      <option value="whatsapp">WhatsApp (open chat)</option><option value="viber">Viber (forward)</option><option value="messenger">Messenger (open)</option></select>
+      <input id="b-to" placeholder="Recipient (number / email / m.me)" style="flex:1.4">
+    </div>
+    <label>Subject (email only)</label><input id="b-sub">
+    <label>Message</label><textarea id="b-msg" rows="3" placeholder="Fresh pandesal out of the oven at 6 AM — see you!"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="b-send" style="flex:1">Send</button>
+      <button class="btn" id="b-blast">📣 Blast to all customers with mobile</button></div>
+    <div class="muted" style="margin-top:6px">Email & SMS route through the Apps Script relay (MailApp + Semaphore PH). WhatsApp/Viber/Messenger open the native app with the message prefilled.</div></div>
+  <h3 style="font-size:15px;margin-bottom:8px">Log</h3>
+  <div class="tablewrap"><table><thead><tr><th>When</th><th>Channel</th><th>To</th><th>Message</th><th>Status</th></tr></thead><tbody>
+  ${D.notifications.slice(0,50).map(n=>`<tr><td class="muted">${fmtDT(n.ts)}</td><td><span class="badge cyan">${esc(n.channel)}</span></td>
+    <td class="mono muted">${esc(String(n.to||"").slice(0,22))}</td><td class="muted" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n.message)}</td>
+    <td><span class="badge ${n.status==="sent"||n.status==="opened"?"ok":n.status==="pending"?"warn":"bad"}">${esc(n.status.split(":")[0])}</span></td></tr>`).join("")||"<tr><td colspan=5 class='muted'>No notifications sent yet.</td></tr>"}</tbody></table></div>`;
+  $("#b-send").onclick=async()=>{
+    const r=await sendNotification({channel:$("#b-ch").value,to:$("#b-to").value.trim(),subject:$("#b-sub").value,message:$("#b-msg").value});
+    toast("Notification "+r.status,r.status.startsWith("fail")?"bad":"ok");nav("notify");};
+  $("#b-blast").onclick=async()=>{
+    const targets=D.customers.filter(c=>c.phone);
+    if(!targets.length){toast("No customers with mobile numbers","warn");return;}
+    if(!confirm(`Send SMS to ${targets.length} customer(s)?`))return;
+    for(const c of targets)await sendNotification({channel:"sms",to:c.phone,message:$("#b-msg").value});
+    toast("Blast queued to "+targets.length+" customers","ok");nav("notify");};
+};
+
+/* ===== INTEGRATIONS HUB ===== */
+Views.integrations=host=>{
+  const render=()=>{
+    host.innerHTML=`<div class="viewtitle">Integration Hub</div><div class="viewsub">Connect NEXBAKE to other systems</div>
+    <div class="grid g2">
+      <div class="card"><h3 style="font-size:14px">🔗 Outbound webhooks</h3>
+        <div class="muted" style="margin:4px 0 10px">POST JSON events to Zapier, Make, n8n, or any REST endpoint — bridge to accounting, e-commerce, or a CYRABELL sibling app (NEXTRADE, NEXMART…).</div>
+        ${D.webhooks.map(w=>`<div class="spread" style="padding:8px 0;border-bottom:1px dashed var(--line)">
+          <div style="min-width:0"><b style="font-size:13px">${esc(w.name)}</b><div class="muted mono" style="font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(w.url)}</div>
+          <div class="muted" style="font-size:11px">events: ${(w.events||[]).join(", ")||"manual"}</div></div>
+          <div class="row"><button class="btn sm" data-test="${w.id}">Test</button><button class="btn sm danger" data-delw="${w.id}">✕</button></div></div>`).join("")||'<div class="muted">None yet.</div>'}
+        <button class="btn" style="width:100%;margin-top:10px" id="addwh">+ Webhook</button></div>
+      <div class="card"><h3 style="font-size:14px">📥 Data import</h3>
+        <div class="muted" style="margin:4px 0 10px">Import products or customers from Excel/CSV (columns: name, cat, price, cost, stock, barcode / name, phone, email).</div>
+        <input type="file" id="impfile" accept=".xlsx,.xls,.csv" style="padding:8px">
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="imp-prod" style="flex:1">Import → Products</button>
+          <button class="btn" id="imp-cust" style="flex:1">Import → Customers</button></div></div>
+      <div class="card"><h3 style="font-size:14px">☁️ Cloud tier — Google Sheets</h3>
+        <div class="muted" style="margin:4px 0 8px">Every sale, lot, order and notification mirrors to your Google Sheet through the Apps Script relay. Offline changes queue and flush automatically. Configure in Settings → Cloud Sync.</div>
+        <div class="row"><span class="badge ${D.settings.syncEnabled?"ok":""}">${D.settings.syncEnabled?"Sync enabled":"Sync off"}</span>
+        <span class="badge">${D.syncQueue.length} queued</span>
+        <button class="btn sm" id="pushnow">Push now</button></div></div>
+      <div class="card"><h3 style="font-size:14px">🧩 REST API surface</h3>
+        <div class="muted" style="margin:4px 0 8px">The Apps Script backend exposes GET endpoints other systems can pull:</div>
+        <div class="mono" style="font-size:11px;line-height:1.9;color:var(--cyan)">?action=pull&table=Sales<br>?action=pull&table=Products<br>?action=pull&table=Orders<br>?action=health</div></div>
+    </div>`;
+    $("#addwh").onclick=()=>{
+      const name=prompt("Webhook name:","Accounting bridge");if(!name)return;
+      const url=prompt("Endpoint URL (https://…):");if(!url)return;
+      const ev=prompt("Auto events (comma: zreading) or blank for manual:","")||"";
+      D.webhooks.push({id:uid("WH"),name,url,events:ev.split(",").map(s=>s.trim()).filter(Boolean)});
+      DB.save();render();};
+    $$("[data-delw]").forEach(b=>b.onclick=()=>{D.webhooks=D.webhooks.filter(w=>w.id!==b.dataset.delw);DB.save();render();});
+    $$("[data-test]").forEach(b=>b.onclick=async()=>{const r=await sendNotification({channel:"webhook",to:b.dataset.test,subject:"NEXBAKE test",message:"Integration test at "+new Date().toISOString()});toast("Webhook "+r.status,r.status==="sent"?"ok":"bad");});
+    $("#pushnow").onclick=()=>{flushSync();toast("Sync flush requested");};
+    const readFile=cb=>{const f=$("#impfile").files[0];if(!f){toast("Choose a file first","warn");return;}
+      const rd=new FileReader();rd.onload=e=>{const wb=XLSX.read(e.target.result,{type:"array"});
+        cb(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]));};rd.readAsArrayBuffer(f);};
+    $("#imp-prod").onclick=()=>readFile(rows=>{let n=0;rows.forEach(r=>{if(!r.name)return;
+      D.products.push({id:uid("PR"),name:String(r.name),cat:r.cat||"Breads",price:+r.price||0,cost:+r.cost||0,emoji:"🍞",stock:+r.stock||0,barcode:String(r.barcode||""),active:true});n++;});
+      DB.save();toast("Imported "+n+" products","ok");});
+    $("#imp-cust").onclick=()=>readFile(rows=>{let n=0;rows.forEach(r=>{if(!r.name)return;
+      D.customers.push({id:uid("CU"),name:String(r.name),phone:String(r.phone||""),email:String(r.email||""),points:0,scpwd:false,notes:""});n++;});
+      DB.save();toast("Imported "+n+" customers","ok");});
+  };
+  render();
+};
+/* ===== SETTINGS ===== */
+Views.settings=host=>{
+  const st=D.settings;
+  host.innerHTML=`<div class="viewtitle">Settings</div><div class="viewsub">Shop profile · security · cloud sync · data</div>
+  <details class="acc" open><summary>🏪 Shop profile</summary><div class="accbody">
+    <label>Shop name</label><input id="st-name" value="${esc(st.shopName)}">
+    <label>Branch / address</label><input id="st-branch" value="${esc(st.branch)}">
+    <div class="row"><div style="flex:1"><label>TIN (receipts)</label><input id="st-tin" value="${esc(st.tin)}"></div>
+    <div style="width:110px"><label>VAT %</label><input id="st-vat" type="number" value="${st.vatRate}"></div></div>
+    <label>Receipt footer</label><input id="st-foot" value="${esc(st.receiptFooter)}">
+    <div class="row"><div style="flex:1"><label>Low-stock threshold</label><input id="st-low" type="number" value="${st.lowStockThreshold}"></div>
+    <div style="flex:1"><label>Expiry warn (days)</label><input id="st-exp" type="number" value="${st.expiryWarnDays}"></div></div>
+    <button class="btn primary" style="margin-top:12px" id="st-save">Save profile</button></div></details>
+
+  <details class="acc"><summary>👥 Users & roles (NIST least-privilege)</summary><div class="accbody">
+    <div class="tablewrap" style="margin-bottom:10px"><table><thead><tr><th>User</th><th>Role</th><th></th></tr></thead><tbody>
+    ${D.users.map(u=>`<tr><td><b>${esc(u.name)}</b><div class="muted" style="font-size:11px">${esc(u.username)}</div></td>
+      <td><span class="badge cyan">${ROLES[u.role]?.label||u.role}</span></td>
+      <td>${u.username!==D.session.username?`<button class="btn sm danger" data-du="${u.username}">Remove</button>`:'<span class="muted">you</span>'}</td></tr>`).join("")}</tbody></table></div>
+    <div class="row"><input id="u-name" placeholder="Full name" style="flex:1.2"><input id="u-user" placeholder="Username" style="flex:1">
+    <input id="u-pass" type="password" placeholder="Password" style="flex:1">
+    <select id="u-role" style="flex:1">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join("")}</select></div>
+    <button class="btn" style="margin-top:8px" id="u-add">+ Add user (PBKDF2-SHA256)</button>
+    <div class="muted" style="margin-top:8px">Cashier → POS only · Baker → production/inventory · Manager → all ops · Admin → everything incl. settings.</div></div></details>
+
+  <details class="acc"><summary>☁️ Cloud sync — Google Apps Script</summary><div class="accbody">
+    <label>Web App URL (…/exec) — same enterprise endpoint as NEXBAKE HQ</label><input id="st-url" class="mono" value="${esc(st.scriptUrl)}" placeholder="https://script.google.com/macros/s/AKfycb…/exec">
+    <div class="row" style="margin-top:6px"><div style="flex:1"><label>Branch ID (from HQ, e.g. BR-01)</label><input id="st-bid" class="mono" value="${esc(st.branchId||"")}" placeholder="BR-01"></div></div>
+    <div class="row"><div style="flex:1"><label>Latitude</label><input id="st-lat" inputmode="decimal" value="${esc(st.lat||"")}"></div>
+    <div style="flex:1"><label>Longitude</label><input id="st-lng" inputmode="decimal" value="${esc(st.lng||"")}"></div>
+    <button class="btn sm" id="st-gps" style="align-self:flex-end;margin-bottom:2px">📍 GPS</button></div>
+    <div class="row" style="margin-top:10px"><label style="margin:0;display:flex;align-items:center;gap:8px;text-transform:none;font-size:13px">
+      <input type="checkbox" id="st-sync" style="width:auto;min-height:0" ${st.syncEnabled?"checked":""}> Enable background sync</label></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="st-testgas">Save & test connection</button>
+    <button class="btn" id="st-pull">⬇ Pull products from Sheet</button>
+    <button class="btn gold" id="st-reg">🏢 Register branch to HQ</button></div>
+    <div class="muted" style="margin-top:8px">LITE tier = this device only (offline, free). CLOUD tier = mirrors to Google Sheets so the owner sees live sales from anywhere, plus email/SMS relays. Deploy Code.gs as Web App, execute as Me, access: Anyone.</div></div></details>
+
+  <details class="acc"><summary>🖼 Company logo</summary><div class="accbody">
+    <div class="row" style="align-items:center">
+      <div style="width:72px;height:72px;border-radius:12px;border:1px dashed var(--line2);display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--navy2)">${st.logo?`<img src="${st.logo}" style="max-width:100%;max-height:100%">`:'<span class="faint" style="font-size:11px">No logo</span>'}</div>
+      <div style="flex:1"><input type="file" id="st-logo" accept="image/*" style="padding:8px">
+      ${st.logo?'<button class="btn sm danger" id="st-logodel" style="margin-top:8px">Remove</button>':""}</div></div>
+    <div class="muted" style="margin-top:8px">Shown on the sidebar, sign-in screen, and menu. Auto-resized and stored on-device.</div></div></details>
+
+  <details class="acc"><summary>🔑 License</summary><div class="accbody">
+    ${st.license?`<div class="advis"><div class="ic" style="background:rgba(43,213,118,.12)">🔑</div>
+      <div><b>${esc(st.license.e)}</b> — ${esc(st.license.l)}${st.license.b?` · ${esc(st.license.b)}`:""}<br>
+      <span class="muted" style="font-size:12px">valid until ${esc(st.license.x)} · ${Math.max(0,Math.ceil((new Date(st.license.x)-Date.now())/864e5))} day(s) left</span></div></div>
+      <button class="btn sm danger" id="lic-deact" style="margin-top:8px">Deactivate on this device</button>`:`
+      <label>License key (NXB1-…)</label><input id="lic-key" class="mono" placeholder="Paste key issued by NEXBAKE HQ">
+      <button class="btn primary" id="lic-act" style="width:100%;margin-top:10px">Activate</button>
+      <div class="muted" style="margin-top:8px">TRIAL mode — fully functional, unlicensed. Keys are issued from NEXBAKE HQ → Settings → License manager.</div>`}</div></details>
+
+  <details class="acc"><summary>💾 Data management</summary><div class="accbody">
+    <div class="row">
+      <button class="btn" id="d-backup">Download JSON backup</button>
+      <button class="btn" id="d-restore">Restore from JSON</button>
+      <button class="btn danger" id="d-reset">Factory reset</button></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="d-bksheet">☁ Backup to Google Sheets</button>
+      <button class="btn" id="d-rssheet">☁ Restore from Google Sheets</button></div>
+    <input type="file" id="d-file" accept=".json" style="display:none">
+    <div class="muted" style="margin-top:8px">Sheets snapshots are chunked into the Backups tab of the enterprise Sheet — restore this branch onto any replacement device by entering the endpoint URL first. Local data stays offline-first.</div></div></details>
+
+  <details class="acc"><summary>📱 Install as app (PWA)</summary><div class="accbody">
+    <div class="muted">Android/Chrome: menu ⋮ → <b>Add to Home screen</b>. iPhone/Safari: Share → <b>Add to Home Screen</b>. NEXBAKE then runs fullscreen and fully offline. Hosted on GitHub Pages, updates arrive on refresh.</div></div></details>`;
+
+  $("#st-save").onclick=()=>{Object.assign(st,{shopName:$("#st-name").value,branch:$("#st-branch").value,tin:$("#st-tin").value,
+    vatRate:+$("#st-vat").value||12,receiptFooter:$("#st-foot").value,lowStockThreshold:+$("#st-low").value||10,expiryWarnDays:+$("#st-exp").value||3});
+    DB.save();toast("Profile saved","ok");renderShell();};
+  $("#st-logo").onchange=e=>{const f=e.target.files[0];if(!f)return;
+    const img=new Image();img.onload=()=>{const cv=document.createElement("canvas");
+      const sc=Math.min(1,160/img.height);cv.width=img.width*sc;cv.height=img.height*sc;
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+      st.logo=cv.toDataURL("image/png");DB.save();toast("Logo saved","ok");renderShell();nav("settings");};
+    img.src=URL.createObjectURL(f);};
+  const lgd=$("#st-logodel");if(lgd)lgd.onclick=()=>{st.logo="";DB.save();renderShell();nav("settings");};
+  const lact=$("#lic-act");if(lact)lact.onclick=async()=>{
+    const v=await verifyLicense($("#lic-key").value);
+    if(!v.ok){toast(v.why,"bad");return;}
+    if(v.expired){toast("Key valid but already expired ("+v.lic.x+")","warn");return;}
+    st.license=v.lic;DB.save();toast("Licensed to "+v.lic.l+" · "+v.lic.e,"ok");renderShell();nav("settings");};
+  const ldeact=$("#lic-deact");if(ldeact)ldeact.onclick=()=>{if(confirm("Remove license from this device?")){st.license=null;DB.save();renderShell();nav("settings");}};
+  $("#d-bksheet").onclick=async()=>{
+    if(!st.scriptUrl){toast("Set the endpoint URL first (Cloud sync)","warn");return;}
+    try{toast("Uploading snapshot…");
+      const snap=JSON.stringify({...D,session:undefined});
+      const id=uid("BK"),ts=new Date().toISOString(),CH=45000,parts=Math.ceil(snap.length/CH);
+      const items=[];for(let i=0;i<parts;i++)items.push({table:"Backups",op:"append",
+        row:{id,ts,app:"NEXBAKE",device:st.branchId||st.shopName,part:i,parts,data:snap.slice(i*CH,(i+1)*CH)}});
+      const r=await postGAS({action:"sync",device:st.branchId||"branch",items});
+      if(!r.ok)throw new Error(r.error||"sync failed");
+      toast(`Backed up · ${parts} chunk(s), ${(snap.length/1024).toFixed(0)} KB`,"ok");}
+    catch(e){toast("Backup failed: "+e.message,"bad");}};
+  $("#d-rssheet").onclick=async()=>{
+    if(!st.scriptUrl){toast("Set the endpoint URL first (Cloud sync)","warn");return;}
+    try{const res=await fetch(st.scriptUrl+"?action=pull&table=Backups");const j=await res.json();
+      if(!j.ok)throw new Error(j.error||"pull failed");
+      const by={};(j.rows||[]).filter(r=>r.app==="NEXBAKE").forEach(r=>{(by[r.id]=by[r.id]||[]).push(r);});
+      const list=Object.entries(by).map(([id,ps])=>({id,ts:ps[0].ts,device:ps[0].device,parts:+ps[0].parts,have:ps.length,
+        size:ps.reduce((a,p)=>a+String(p.data||"").length,0),rows:ps})).filter(b=>b.have>=b.parts)
+        .sort((a,b)=>new Date(b.ts)-new Date(a.ts));
+      if(!list.length){toast("No NEXBAKE backups in the Sheet","warn");return;}
+      const m=modal(`<h3>Restore from Sheets</h3><div class="muted" style="font-size:12px;margin-bottom:8px">Replaces this device's data. Endpoint URL, Branch ID, and your sign-in are kept.</div>${
+        list.slice(0,8).map((b,i)=>`<div class="advis" style="margin-bottom:6px"><div style="flex:1">${new Date(b.ts).toLocaleString()} · <b>${esc(b.device)}</b> · ${(b.size/1024).toFixed(0)} KB</div>
+        <button class="btn sm primary" data-rb="${i}">Restore</button></div>`).join("")}`);
+      m.querySelectorAll("[data-rb]").forEach(btn=>btn.onclick=()=>{
+        try{const b=list[+btn.dataset.rb];
+          const snap=b.rows.sort((x,y)=>+x.part-+y.part).map(r=>r.data).join("");
+          const obj=JSON.parse(snap);if(!obj.settings)throw new Error("invalid payload");
+          const keep={scriptUrl:st.scriptUrl,branchId:st.branchId,syncEnabled:st.syncEnabled};
+          const users=D.users,sess=D.session;
+          Object.assign(D,obj);Object.assign(D.settings,keep);
+          D.users=D.users?.length?D.users:users;D.session=sess;
+          DB.save();m.remove();toast("Restored from Sheets","ok");boot();}
+        catch(e){toast("Restore failed: "+e.message,"bad");}});}
+    catch(e){toast("Cannot list backups: "+e.message,"bad");}};
+  $$("[data-du]").forEach(b=>b.onclick=()=>{if(confirm("Remove user "+b.dataset.du+"?")){D.users=D.users.filter(u=>u.username!==b.dataset.du);DB.save();nav("settings");}});
+  $("#u-add").onclick=async()=>{
+    const name=$("#u-name").value.trim(),username=$("#u-user").value.trim().toLowerCase(),pw=$("#u-pass").value;
+    if(!name||!username||pw.length<4){toast("Fill all fields (password ≥ 4 chars)","warn");return;}
+    if(D.users.some(u=>u.username===username)){toast("Username taken","warn");return;}
+    const{hash,salt}=await pbkdf2(pw);
+    D.users.push({name,username,hash,salt,role:$("#u-role").value});DB.save();toast("User added","ok");nav("settings");};
+  $("#st-gps").onclick=()=>navigator.geolocation?.getCurrentPosition(p=>{
+    $("#st-lat").value=p.coords.latitude.toFixed(6);$("#st-lng").value=p.coords.longitude.toFixed(6);toast("GPS captured","ok");},
+    ()=>toast("GPS unavailable","warn"),{enableHighAccuracy:true,timeout:8000});
+  const saveEnt=()=>{Object.assign(st,{branchId:$("#st-bid").value.trim(),lat:$("#st-lat").value.trim(),lng:$("#st-lng").value.trim()});DB.save();};
+  $("#st-reg").onclick=async()=>{
+    saveEnt();st.scriptUrl=$("#st-url").value.trim();DB.save();
+    if(!st.scriptUrl||!st.branchId){toast("Need endpoint URL and Branch ID","warn");return;}
+    try{const r=await postGAS({action:"sync",device:st.branchId,items:[{table:"Branches",op:"upsert",row:{
+      id:st.branchId,name:st.shopName,lat:st.lat,lng:st.lng,address:st.branch,manager:D.session?.name||"",phone:"",active:true}}]});
+      if(r.ok){toast("Branch registered to HQ Sheet","ok");sendHeartbeat();}else toast("Register failed: "+(r.error||""),"bad");}
+    catch(e){toast("Register failed: "+e.message,"bad");}
+  };
+  $("#st-testgas").onclick=async()=>{saveEnt();
+    st.scriptUrl=$("#st-url").value.trim();st.syncEnabled=$("#st-sync").checked;st.dataTier=st.syncEnabled?"CLOUD":"LITE";DB.save();
+    if(!st.scriptUrl){toast("Saved (LITE tier — no relay)","ok");return;}
+    try{const r=await fetch(st.scriptUrl+"?action=health");const j=await r.json();
+      toast(j.ok?"Connected ✓ "+(j.app||"relay online"):"Relay responded but not OK","ok");flushSync();}
+    catch(e){toast("Cannot reach relay: "+e.message,"bad");}};
+  $("#st-pull").onclick=async()=>{
+    try{const r=await fetch(st.scriptUrl+"?action=pull&table=Products");const j=await r.json();
+      if(j.ok&&Array.isArray(j.rows)&&j.rows.length){let n=0;
+        j.rows.forEach(row=>{if(!row.name)return;const ex=D.products.find(p=>p.id===row.id||p.name===row.name);
+          if(ex)Object.assign(ex,{price:+row.price||ex.price,cost:+row.cost||ex.cost});else{D.products.push({id:row.id||uid("PR"),name:row.name,cat:row.cat||"Breads",price:+row.price||0,cost:+row.cost||0,emoji:row.emoji||"🍞",stock:+row.stock||0,barcode:String(row.barcode||""),active:true});n++;}});
+        DB.save();toast("Pulled "+j.rows.length+" rows ("+n+" new)","ok");}
+      else toast("No rows returned","warn");}catch(e){toast("Pull failed: "+e.message,"bad");}};
+  $("#d-backup").onclick=()=>{const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:"application/json"}));
+    a.download="NEXBAKE-backup-"+todayStr()+".json";a.click();};
+  $("#d-restore").onclick=()=>$("#d-file").click();
+  $("#d-file").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+    rd.onload=ev=>{try{const j=JSON.parse(ev.target.result);if(!j.settings)throw new Error("Not a NEXBAKE backup");
+      DB.cache=Object.assign(DB.blank(),j);D=DB.cache;DB.save();toast("Restored","ok");boot();}catch(err){toast("Restore failed: "+err.message,"bad");}};
+    rd.readAsText(f);};
+  $("#d-reset").onclick=()=>{if(prompt('Type RESET to wipe all local data:')==="RESET"){localStorage.removeItem(APP.key);location.reload();}};
+};
+
+/* ---------------- Auth & boot ---------------- */
+function renderLogin(firstRun){
+  $("#root").innerHTML=`<div class="loginwrap"><div class="card" style="width:100%;max-width:400px;padding:26px">
+    <div class="brand" style="padding:0 0 18px;justify-content:center">${D.settings.logo?`<img src="${D.settings.logo}" style="height:44px;border-radius:8px">`:HEX_LOGO}
+      <div><div class="t1" style="font-size:22px">NEX<b>BAKE</b></div><div class="t2">Bakery Management System</div></div></div>
+    ${firstRun?`
+      <div class="muted" style="text-align:center;margin-bottom:12px">First run — create the administrator account.</div>
+      <label>Your name</label><input id="l-name" placeholder="Juan Dela Cruz">
+      <label>Username</label><input id="l-user" autocapitalize="none">
+      <label>Password</label><input id="l-pass" type="password">
+      <div class="row" style="margin:12px 0 0"><label style="margin:0;display:flex;align-items:center;gap:8px;text-transform:none;font-size:13px">
+        <input type="checkbox" id="l-demo" checked style="width:auto;min-height:0"> Load demo bakery data</label></div>
+      <button class="btn primary" style="width:100%;margin-top:14px;font-size:15px" id="l-create">Create & open shop</button>`
+    :`
+      <label>Username</label><input id="l-user" autocapitalize="none" autofocus>
+      <label>Password</label><input id="l-pass" type="password">
+      <button class="btn primary" style="width:100%;margin-top:16px;font-size:15px" id="l-in">Sign in</button>`}
+    <div style="text-align:center;margin-top:16px;font-size:10.5px;color:var(--faint)">NEXARCH Systems Engineering · CYRABELL Platform<br>Precision. Scale. Control.</div>
+  </div></div>`;
+  if(firstRun){
+    $("#l-pass").onkeydown=e=>{if(e.key==="Enter")$("#l-create").click();};
+    $("#l-create").onclick=async()=>{
+      const name=$("#l-name").value.trim(),user=$("#l-user").value.trim().toLowerCase(),pw=$("#l-pass").value;
+      if(!name||!user||pw.length<4){toast("Complete all fields (password ≥ 4 chars)","warn");return;}
+      const{hash,salt}=await pbkdf2(pw);
+      D.users.push({name,username:user,hash,salt,role:"admin"});
+      if($("#l-demo").checked)seedDemo();
+      D.session={name,username:user,role:"admin"};DB.save();renderShell();toast("Welcome to NEXBAKE, "+name.split(" ")[0]+"!","ok");};
+  }else{
+    const go=async()=>{
+      const user=$("#l-user").value.trim().toLowerCase(),pw=$("#l-pass").value;
+      const u=D.users.find(x=>x.username===user);
+      if(!u){toast("Unknown user","bad");return;}
+      const{hash}=await pbkdf2(pw,u.salt);
+      if(hash!==u.hash){toast("Wrong password","bad");return;}
+      D.session={name:u.name,username:u.username,role:u.role};DB.save();renderShell();};
+    $("#l-in").onclick=go;$("#l-pass").onkeydown=e=>{if(e.key==="Enter")go();};
+  }
+}
+function boot(){
+  if(!D.users.length)renderLogin(true);
+  else if(!D.session)renderLogin(false);
+  else renderShell();
+  setInterval(flushSync,30000);
+  sendHeartbeat();setInterval(sendHeartbeat,120000);
+}
+boot();
+</script>
+</body>
+</html>
